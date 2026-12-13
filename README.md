@@ -1,6 +1,6 @@
-# Trace Lab
+# Swiss Security Foundation
 
-[Open the interactive portfolio](https://fuckpolitics.github.io/trace-lab-portfolio/)
+[Open the interactive portfolio](https://fuckpolitics.github.io/swiss-security-foundation/)
 
 An independent interface study of Swiss Security Foundation. No affiliation with that organisation. All people pictured are synthetic and all ledger data is simulated. The portal control explains the scope of the prototype. There is no authentication, account service or contact form.
 

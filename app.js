@@ -904,7 +904,7 @@ function render() {
   if (j === 5)
     body = `${photo(5, "panorama")}<div class="flex search"><input aria-label="Search articles" placeholder="${tr("Search 23 entries", "23 Einträge durchsuchen")}" oninput="results()"><button id="options" aria-expanded="false" onclick="toggleOptions(this)">${tr("Filters", "Filter")} ＋</button><select aria-label="Source" onchange="results()"><option value="">${tr("All sources", "Alle Quellen")}</option>${[...new Set(journal.map((x) => x[0].split(" · ")[0]))].map((x) => "<option>" + x + "</option>").join("")}</select><select id="topic" aria-label="Topic" onchange="results()"><option value="">${tr("All topics", "Alle Themen")}</option><option value="research">${tr("Technical research", "Technische Forschung")}</option><option value="assessment">${tr("Security assessment", "Sicherheitsprüfung")}</option></select><button id="unfilter" onclick="monthKey='';onlySaved=false;$('#book').classList.remove('on');$('input').value=$('select').value=$('#topic').value='';results()">${tr("Reset", "Zurücksetzen")}</button><button id="book" aria-label="Bookmarks" onclick="onlySaved=!onlySaved;this.classList.toggle('on',onlySaved);results()">★ <span id="saved">${saved.size}</span></button></div>${libraryControls()}<div id="list"></div>`;
   if (j === 6)
-    body = `${photo(0, "panorama")}<div class="split"><div><h3>Trace Lab</h3><p>${tr("Independent design and development study of Swiss Security Foundation. This portfolio is not an official service. All profiles, portraits and transaction scenarios are fictional.", "Unabhängige Designstudie zur Swiss Security Foundation. Kein offizieller Dienst. Alle Profile, Porträts und Transaktionen sind fiktiv.")}</p></div><div><h3>${tr("Explore the work", "Projekt entdecken")}</h3><p>${tr("Five interactive 3D scenes, a transaction timeline and a searchable publication archive. No sign-in or transfer of funds.", "Fünf interaktive 3D-Szenen, eine Zeitachse und ein durchsuchbares Archiv. Keine Anmeldung oder Geldüberweisung.")}</p><a class="outline" href="https://github.com/fuckpolitics/trace-lab-portfolio" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>`;
+    body = `${photo(0, "panorama")}<div class="split"><div><h3>Swiss Security Foundation</h3><p>${tr("Independent design and development study of Swiss Security Foundation. This portfolio is not an official service. All profiles, portraits and transaction scenarios are fictional.", "Unabhängige Designstudie zur Swiss Security Foundation. Kein offizieller Dienst. Alle Profile, Porträts und Transaktionen sind fiktiv.")}</p></div><div><h3>${tr("Explore the work", "Projekt entdecken")}</h3><p>${tr("Five interactive 3D scenes, a transaction timeline and a searchable publication archive. No sign-in or transfer of funds.", "Fünf interaktive 3D-Szenen, eine Zeitachse und ein durchsuchbares Archiv. Keine Anmeldung oder Geldüberweisung.")}</p><a class="outline" href="https://github.com/fuckpolitics/swiss-security-foundation" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>`;
   if (data[de][page]) {
     let [heading, ...rows] = data[de][page];
     title = heading;
@@ -948,7 +948,7 @@ function render() {
     setScene(scene);
     start();
   }
-  document.title = title + " — Trace Lab · Portfolio";
+  document.title = (isHome ? "" : title + " — ") + "Swiss Security Foundation · " + tr("Design concept", "Designkonzept");
   const targetHash = location.hash;
   requestAnimationFrame(() => {
     if (targetHash === location.hash && (location.hash.slice(1).split("/")[0] || "home") === page)
@@ -1219,7 +1219,7 @@ function prepPage() {
   $("#find").title = tr("Search", "Suche") + " · ⌘ K";
   document
     .querySelectorAll(".demo")
-    .forEach((x) => (x.textContent = tr("Portfolio · SSF", "Portfolio · SSF")));
+    .forEach((x) => (x.textContent = tr("Design concept", "Designkonzept")));
   if (page === "home") return;
   $("article>h2").setAttribute("tabindex", "-1");
 }

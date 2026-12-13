@@ -1257,8 +1257,8 @@ $("#menu").onclick = () => $("#menu").setAttribute("aria-expanded", $("nav").cla
 $("nav").onclick = () => $("nav").classList.remove("show");
 $("#portal").onclick = () => {
   $("#blocked p").textContent = tr(
-    "This is an independent portfolio demonstration. No account access is provided and no credentials are collected.",
-    "Unabhängige Designstudie. Kein Kontozugriff und keine Eingabe von Zugangsdaten.",
+    "The client portal is currently unavailable in this demo.",
+    "Das Kundenportal ist in dieser Demo derzeit nicht verfügbar.",
   );
   $("#blocked").showModal();
 };

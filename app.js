@@ -955,7 +955,8 @@ function render() {
       focusItem();
   });
 }
-let stageIndex = 1,
+const finalStage = 3;
+let stageIndex = 2,
   forwarded = 750,
   activeNode = 1;
 const labels = () =>
@@ -985,7 +986,7 @@ function replay() {
       return;
     }
     momentAt(stageIndex + 1);
-    if (stageIndex === 2) stopReplay();
+    if (stageIndex === finalStage) stopReplay();
   }, 1900);
 }
 document.addEventListener("visibilitychange", () => {
@@ -1005,7 +1006,7 @@ function evidenceTest() {
       "Beide Adressen gehören derselben Person.",
     ],
   );
-  return `<div class="evidence"><div><div class="label">${tr("Evidence check", "Belegprüfung")}</div><h3>${tr("Which claim can you prove at 09:38?", "Was ist um 09:38 Uhr beweisbar?")}</h3></div><div><div class="answers">${options.map((text, k) => `<button aria-pressed="false" onclick="answer=${k};stopReplay();momentAt(2)"><span>${"ABC"[k]}</span>${text}</button>`).join("")}</div><p role="status" id="feedback"></p></div></div>`;
+  return `<div class="evidence"><div><div class="label">${tr("Evidence check", "Belegprüfung")}</div><h3>${tr("Which claim can you prove at 09:38?", "Was ist um 09:38 Uhr beweisbar?")}</h3></div><div><div class="answers">${options.map((text, k) => `<button aria-pressed="false" onclick="answer=${k};stopReplay();momentAt(finalStage)"><span>${"ABC"[k]}</span>${text}</button>`).join("")}</div><p role="status" id="feedback"></p></div></div>`;
 }
 function explain() {
   if (!$("#feedback")) return;
@@ -1036,15 +1037,15 @@ function explain() {
 
 function lab() {
   const heads = tr(
-    ["Initial transfer", "First branch", "Final balances"],
-    ["Eingang", "Aufteilung", "Endsalden"],
+    ["Opening", "To Relay", "To A", "To B"],
+    ["Saldo", "Eingang", "An A", "An B"],
   );
   return `<section class="lab" id="case">
  <div class="caseLine"><div class="label">${tr("Case 01 · Simulated data", "Fall 01 · Simulation")}</div><button id="replay" onclick="replay()">${tr("▶  Replay transfers", "▶  Ablauf zeigen")}</button></div>
- <div class="labTitle"><h2>${tr("Where did the <em>funds go?</em>", "Wohin fließt <em>das Geld?</em>")}</h2><p>${tr("Follow 1,000 units through four addresses. Select a node, move through time or change the split.", "Verfolge 1.000 Einheiten über vier Adressen. Wähle eine Station, ändere die Zeit oder die Aufteilung.")}</p></div>
+ <div class="labTitle"><h2>${tr("Where did the <em>funds go?</em>", "Wohin fließt <em>das Geld?</em>")}</h2><p>${tr("Each address shows its remaining balance. Choose a time, then select an address to see its transfers.", "Jede Adresse zeigt ihren aktuellen Saldo. Wähle einen Zeitpunkt und dann eine Adresse, um ihre Transfers zu sehen.")}</p></div>
  <div class="investigation">
   <div class="map">
-  <div class="ticks">${heads.map((h, i) => `<button onclick="stopReplay();momentAt(${i})"><small>09:${["14", "21", "38"][i]} UTC</small>${h}</button>`).join("")}</div>
+  <div class="ticks">${heads.map((h, i) => `<button onclick="stopReplay();momentAt(${i})"><small>${["Start", "09:14 UTC", "09:21 UTC", "09:38 UTC"][i]}</small>${h}</button>`).join("")}</div>
   <div class="flow">
   <svg aria-hidden="true" viewBox="0 0 640 300" preserveAspectRatio="none">
    <path d="M92 150H296"/><path d="M296 150 C426 150 384 62 548 62"/><path d="M296 150 C426 150 384 238 548 238"/>
@@ -1056,8 +1057,9 @@ function lab() {
     )
     .join("")}
   </div>
-  <label for="amount">${tr("Split at relay", "Verteilung")} <output id="totals"></output></label>
-  <input id="amount" type="range" min="50" max="950" step="50" value="${forwarded}" oninput="stopReplay();forwarded=+this.value;stageIndex=2;activeNode=2;paintLab()">
+  <div id="stepNote"></div>
+  <div class="splitLabel"><label for="amount">${tr("Split at Relay", "Verteilung")}</label><output id="totals" for="amount"></output></div>
+  <input id="amount" type="range" min="50" max="950" step="50" value="${forwarded}" aria-describedby="stepNote" oninput="stopReplay();forwarded=+this.value;paintLab()">
   </div>
   <div class="inspector"><div aria-live="polite" id="analysis"></div><button class="outline" onclick="report()">${tr("Save case notes", "Bericht speichern")} ↓</button></div>
  </div>${evidenceTest()}</section>`;
@@ -1072,9 +1074,9 @@ function records(i) {
     .map(([a, b, v, t]) => t + "  " + labels()[a] + " → " + labels()[b] + "  ·  " + v);
 }
 function momentAt(i) {
-  if (i < 2) answer = -1;
+  if (i < finalStage) answer = -1;
   stageIndex = i;
-  activeNode = i + 1;
+  activeNode = i;
   paintLab();
 }
 function paintLab() {
@@ -1088,30 +1090,47 @@ function paintLab() {
     .forEach(
       (el, k) =>
         (el.style.strokeWidth =
-          stageIndex < k ? 1 : k === 0 ? 5 : 1 + (k === 1 ? forwarded : 1000 - forwarded) / 175),
+          stageIndex <= k ? 1 : k === 0 ? 5 : 1 + (k === 1 ? forwarded : 1000 - forwarded) / 175),
     );
 
   const { balances } = ledger();
   document
     .querySelectorAll(".ticks button")
     .forEach((el, k) => el.setAttribute("aria-pressed", k === stageIndex));
-  document.querySelectorAll(".flow path").forEach((el, k) => el.classList.toggle("live", k <= stageIndex));
+  document.querySelectorAll(".flow path").forEach((el, k) => el.classList.toggle("live", k < stageIndex));
   document.querySelectorAll(".node").forEach((el, k) => {
     el.setAttribute("aria-pressed", k === activeNode);
     el.querySelector("strong").textContent = balances[k].toLocaleString(de ? "de-DE" : "en-US");
   });
-  $("#totals").textContent = forwarded / 10 + "%   /   " + (100 - forwarded / 10) + "%";
+  $("#totals").textContent = `A ${forwarded / 10}% · B ${100 - forwarded / 10}%`;
+  const rest = 1000 - forwarded;
+  $("#stepNote").textContent = tr(
+    [
+      `Origin holds all 1,000 units. Planned split: ${forwarded} to A and ${rest} to B.`,
+      `Relay holds all 1,000 units. Next, ${forwarded} will go to A at 09:21.`,
+      `Relay sent ${forwarded} to A and still holds ${rest} for B.`,
+      `Relay sent the last ${rest} to B. All 1,000 units are now in A and B.`,
+    ],
+    [
+      `Alle 1.000 Einheiten liegen am Start. Geplant sind ${forwarded} für A und ${rest} für B.`,
+      `Der Verteiler hält alle 1.000 Einheiten. Um 09:21 gehen ${forwarded} an A.`,
+      `Der Verteiler hat ${forwarded} an A gesendet und hält noch ${rest} für B.`,
+      `Die letzten ${rest} gingen an B. Alle 1.000 Einheiten liegen jetzt bei A und B.`,
+    ],
+  )[stageIndex];
   $("#analysis").innerHTML =
-    `<small>${tr("Address", "Adresse")} 0${activeNode + 1}</small><h3>${labels()[activeNode]}</h3><div class="balance">${balances[activeNode]} <small>${tr("units", "Einheiten")}</small></div>
- <div class="events">${records(activeNode).join("<br>") || tr("No transfers yet", "Noch keine Transfers")}</div><p>${stageIndex === 2 ? tr("The ledger accounts for all 1,000 units. The records alone cannot identify who controls the two receiving addresses.", "Alle 1.000 Einheiten sind erfasst. Wer die Adressen kontrolliert, bleibt offen.") : tr("The balance is a snapshot. Later transfers may change where the funds appear.", "Der Saldo ist eine Momentaufnahme. Weitere Überweisungen können ihn verändern.")}</p>`;
+    `<small>${tr("Address", "Adresse")} 0${activeNode + 1}</small><h3>${labels()[activeNode]}</h3><div class="balance">${balances[activeNode].toLocaleString(de ? "de-DE" : "en-US")} <small>${tr("units", "Einheiten")}</small></div>
+ <div class="events">${records(activeNode).join("<br>") || tr("No transfers yet", "Noch keine Transfers")}</div><p>${stageIndex === finalStage ? tr("The ledger accounts for all 1,000 units. The records alone cannot identify who controls the two receiving addresses.", "Alle 1.000 Einheiten sind erfasst. Wer die Adressen kontrolliert, bleibt offen.") : tr("The balance is a snapshot. Later transfers may change where the funds appear.", "Der Saldo ist eine Momentaufnahme. Weitere Überweisungen können ihn verändern.")}</p>`;
 }
 function report() {
   const { instructions, balances } = ledger();
   const txt = [
     tr("Simulated transfers / UTC", "Simulierte Transfers / UTC"),
+    tr("Opening balance: Origin 1000", "Anfangssaldo: Start 1000"),
     "",
     ...instructions.map(([a, b, v, t]) => t + "   " + labels()[a] + " → " + labels()[b] + "   " + v),
     "",
+    tr("Balances", "Salden"),
     ...labels().map((s, k) => s + "   " + balances[k]),
     "",
     tr("Total: 1000. No fees. Ownership unknown.", "Summe: 1000. Keine Gebühren. Inhaber unbekannt."),
@@ -1269,12 +1288,18 @@ addEventListener("keydown", (e) => {
     $("#menu").setAttribute("aria-expanded", "false");
   }
 });
+function updateReturnButton() {
+  const box = $("#case")?.getBoundingClientRect();
+  const overlaps = box && box.top < innerHeight - 16 && box.bottom > innerHeight - 72;
+  $(".return").style.display = scrollY > innerHeight * 0.75 && !overlaps ? "block" : "none";
+}
+addEventListener("resize", updateReturnButton);
 addEventListener("resize", size);
 document.addEventListener("visibilitychange", start);
 addEventListener(
   "scroll",
   () => {
-    $(".return").style.display = scrollY > innerHeight * 0.75 ? "block" : "none";
+    updateReturnButton();
     if (page === "home") start();
   },
   { passive: true },

@@ -5,6 +5,7 @@ const { buildLedger } = require("../ledger.js");
 for (let amount = 50; amount <= 950; amount += 50) {
   test("Conserves the opening balance at " + amount / 10 + "% allocation", () => {
     const snapshots = [
+      [1000, 0, 0, 0],
       [0, 1000, 0, 0],
       [0, 1000 - amount, amount, 0],
       [0, 0, amount, 1000 - amount],
@@ -12,7 +13,7 @@ for (let amount = 50; amount <= 950; amount += 50) {
     snapshots.forEach((expected, stage) => {
       const { instructions, balances } = buildLedger(amount, stage);
       assert.deepEqual(balances, expected);
-      assert.equal(instructions.length, stage + 1);
+      assert.equal(instructions.length, stage);
       assert.equal(
         balances.reduce((x, y) => x + y, 0),
         1000,

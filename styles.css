@@ -1342,7 +1342,7 @@ section {
 }
 .ticks {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 .ticks button {
@@ -1429,7 +1429,18 @@ section {
 .n3 {
   top: 79.333%;
 }
-.map label {
+#stepNote {
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 3em;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 12px;
+}
+#totals {
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.splitLabel {
   display: flex;
   justify-content: space-between;
   font-size: 14px;
@@ -1666,7 +1677,11 @@ footer .flex {
   .map {
     padding: 18px;
   }
+  .ticks {
+    gap: 5px;
+  }
   .ticks button {
+    min-height: 48px;
     font-size: 12px;
   }
   .ticks button small {
@@ -1681,7 +1696,7 @@ footer .flex {
     font-size: 9px;
     letter-spacing: 0;
   }
-  .map label {
+  .splitLabel {
     font-size: 13px;
   }
   .flow {

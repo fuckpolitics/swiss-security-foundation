@@ -2475,164 +2475,41 @@ button:disabled {
   }
 }
 
-/* Payment review */
-#caseTitle:focus { outline: none; }
-#caseResult { scroll-margin-block: 20px; }
-.lab {
-  --refund: #9dc9ed;
-  padding-top: 5vw;
-  background: linear-gradient(160deg, #f8b77609, transparent 70%);
-  font-variant-numeric: tabular-nums;
-}
-.light .lab { --refund: #215981; }
-.lab.settled { --refund: #8edbc0; }
-.light .lab.settled { --refund: #13644b; }
-.labTitle, .caseDesk, .caseReview {
-  display: grid;
-  align-items: center;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 5vw;
-}
-.labTitle { margin: 20px 0 36px; }
-.labTitle h2 { margin: 0; max-width: 14ch; text-wrap: pretty; }
-.labTitle h2 em { display: block; }
-.labTitle p, .caseReview p, #caseResult p, .casePaper p { margin: 0; line-height: 1.55; }
-.caseDesk {
-  gap: 0;
-  align-items: stretch;
-  border: 1px solid var(--stroke);
-  border-radius: 9px;
-  overflow: hidden;
-  background: radial-gradient(var(--stroke) .65px, transparent .9px) center/18px 18px;
-}
-.caseTrack {
-  padding: clamp(18px, 2.4vw, 52px);
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-}
-.deskLine, .caseActions, .sourceList { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-#replay, #resetCase { min-height: 44px; color: var(--gold); }
-.transferMap {
-  position: relative; display: grid;
-  grid-template-columns: 26% 48% 26%;
-  grid-template-rows: repeat(2,1fr);
-  min-height: clamp(242px,21vw,430px);
-  margin: 10px 0 25px;
-}
-.transferMap button {
-  display: grid;
-  align-content: center;
-  text-align: left;
-  gap: 4px;
-  font-size: clamp(13px,1.1vw,20px);
-}
-.transferMap b { font-size: clamp(23px,2.7vw,60px); letter-spacing: -.05em; font-weight: 560; }
-.transferMap small { color: var(--muted); }
-.transferMap .routeStart { grid-row: span 2; }
-.routePaid, .routeGap { grid-column: 3; justify-content: end; }
-.routePaid b { color: var(--gold); }
-.routeGap b { color: var(--refund); }
-.transferMap button[aria-pressed=true] span { text-decoration: underline; text-underline-offset: 4px; }
-.ribbons { position: absolute; width: 46%; left: 26%; top: 0; height: 100%; overflow: visible; }
-.thread { fill: none; stroke-width: 1; opacity: .46; stroke-dasharray: 4 9; }
-@media (prefers-reduced-motion:no-preference) {
-  .thread { animation: threadFlow 3s linear 2; }
-  @keyframes threadFlow { to { stroke-dashoffset: -65; } }
-  #sourceReceipt { animation: appear .24s ease; }
-}
-.sourceList { align-items: stretch; gap: 10px; }
-.sourcePick {
-  flex: 1; min-width: 0; text-align: left; padding: 12px 0 4px;
-  border-top: 2px solid var(--stroke); min-height: 48px;
-}
-.sourcePick small { display: block; margin-bottom: 5px; }
-.sourcePick[aria-pressed=true] { border-color: var(--gold); color: var(--gold); }
-.casePaper {
-  background: #f1e9d8;
-  color: #24211d;
-  padding: clamp(22px,2.6vw,58px);
-  border-left: 1px dashed #756a57;
-  background-image: repeating-linear-gradient(45deg, transparent 0 4px, #79613f06 4px 5px);
-}
-.casePaper small { font-size: 11px; letter-spacing: .45px; }
-.casePaper h3 { margin: 28px 0 6px; font-size: clamp(18px,1.45vw,32px); }
-.docAmount { font-size: clamp(28px,3vw,60px); font-weight: 580; letter-spacing: -.06em; }
-.casePaper dl {
-  margin: 20px 0; padding: 18px 0; border-block: 1px dashed #9a8d7a;
-  display: grid; grid-template-columns: auto 1fr; gap: 9px;
-  font-size: 14px; min-height: 136px; align-content: center;
-}
-.casePaper dt { color: #62594c; }
-.casePaper dd { margin: 0; text-align: right; font-weight: 650; }
-.casePaper mark { color: inherit; background: #ffc98c; padding: 1px 5px; }
-.casePaper p { color: #473f35; font-size: 15px; min-height: 4.65em; }
-.caseReview { grid-template-columns: minmax(0,1fr) minmax(0,1.6fr); margin: 42px 0 24px; }
-.caseReview small { color: var(--gold); }
-.caseReview h3 { margin: 14px 0; font-size: clamp(24px,2.1vw,48px); text-wrap: pretty; }
-.caseReview p, #caseResult p { font-size: 15px; }
-.bankRows button {
-  border-top: 1px solid var(--stroke); padding: 20px 8px; width: 100%;
-  display: grid; grid-template-columns: .8fr 1fr 1.3fr auto 25px;
-  align-items: center; gap: 12px; text-align: left;
-}
-.bankRows button:last-child { border-bottom: 1px solid var(--stroke); }
-.bankRows time, .bankRows b { font: 14px monospace; }
-.bankRows time { color: var(--muted); }
-.bankRows i { border: 1px solid var(--muted); border-radius: 50%; width: 23px; height: 23px; display: grid; place-items: center; font-style: normal; }
-.bankRows button[aria-pressed=true] { background: #fcac5710; color: var(--gold); }
-.settled .bankRows button[aria-pressed=true] { background: #6cd4b911; color: var(--refund); }
-.bankRows button[aria-pressed=true] i { border-color: currentColor; }
-#caseResult:not(:empty) { padding: 18px 22px; background: #8888880c; border-left: 2px solid var(--gold); margin-bottom: 20px; }
-.settled #caseResult:not(:empty) { border-color: var(--refund); }
-#caseResult strong { display: block; margin-bottom: 5px; }
-@media (max-width: 1100px) {
-  .caseDesk { grid-template-columns: 1.35fr 1fr; }
-  .caseReview { gap: 3vw; }
-  .bankRows button { gap: 6px; font-size: 13px; }
-  .casePaper p { font-size: 14px; min-height: 6.2em; }
-  .transferMap { grid-template-columns: 28% 42% 30%; }
-  .ribbons { width: 40%; left: 29%; }
-}
-@media (max-width: 900px) {
-  .labTitle, .caseDesk, .caseReview { grid-template-columns: minmax(0,1fr); }
-  .labTitle, .caseReview { gap: 18px; margin: 22px 0; }
-  .labTitle h2 { max-width: 100%; }
-  .labTitle h2 em { display: inline; }
-  .casePaper { border-top: 1px dashed #756a57; border-left: 0; }
-  .casePaper h3 { margin: 14px 0 2px; }
-  .casePaper dl { margin: 12px 0; padding: 12px 0; gap: 5px; min-height: 116px; }
-  .casePaper p { min-height: 3.1em; }
-  .transferMap { min-height: 210px; margin: 0 0 12px; }
-  .transferMap button { font-size: 14px; }
-  .transferMap b { font-size: 26px; }
-}
-@media (max-width: 570px) {
-  .lab { padding-top: 40px; }
-  .caseTrack { padding: 8px 14px 16px; }
-  .casePaper { padding: 16px; }
-  .casePaper p { min-height: 4.65em; }
-  .casePaper dl { font-size: 13px; }
-  .labTitle p { font-size: 16px; }
-  .transferMap { min-height: 178px; }
-  .transferMap b { font-size: clamp(17px,5vw,25px); }
-  .transferMap button, .sourcePick { font-size: 12px; }
-  .sourceList { gap: 6px; }
-  .sourcePick { padding-top: 7px; }
-  .bankRows button { grid-template-columns: 1fr 1fr 24px; gap: 5px 10px; padding: 13px 6px; }
-  .bankRows b { grid-row: 1; }
-  .bankRows time { font-size: 12px; grid-row: 2; }
-  .bankRows strong { grid-row: 1; grid-column: 2; }
-  .bankRows span, .bankRows strong { text-align: right; }
-  .bankRows i { grid-row: 1 / span 2; grid-column: 3; }
-  .caseActions .outline { padding: 10px 12px; font-size: 13px; }
-  .caseActions { flex-wrap: wrap; }
-  .casePaper small, .caseTrack small { font-size: 10px; letter-spacing: .35px; }
-}
-@media (max-width: 380px) {
-  .transferMap button, .sourcePick { font-size: 11px; }
-  .caseTrack { padding-inline: 10px; }
-  .casePaper { padding: 14px; }
-  .transferMap { grid-template-columns: 29% 38% 33%; }
-  .ribbons { left: 29%; width: 37%; }
-  .sourceList { gap: 4px; }
-}
+/* Refund calculator */
+#caseTitle:focus {outline:none}
+.labTitle,.refundDesk {display:grid;grid-template-columns:1.1fr 1fr;gap:5vw;align-items:center;margin:25px 0}
+.labTitle h2,.labTitle p,.lab p {margin:0}
+.labTitle em {display:block}
+.refundDesk {border:1px solid var(--stroke);border-radius:10px;overflow:hidden;align-items:stretch;gap:0;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);font-variant-numeric:tabular-nums}
+.refundEditor,.refundSheet {padding:clamp(20px,3vw,60px)}
+.refundEditor {background:radial-gradient(var(--stroke) .65px,transparent .9px) center/18px 18px}
+.refundLine,.refundSheet dl div {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.refundLine button {color:var(--gold);white-space:nowrap;min-height:44px}
+.refundEditor label,.refundRow {display:grid;grid-template-columns:minmax(0,1fr) 36%;gap:12px;align-items:center;margin:10px 0;font-size:15px}
+.refundRow {grid-template-columns:minmax(0,1fr) 36% 36px}
+.refundEditor input,.refundEditor select {border:1px solid var(--stroke);border-radius:5px;background:var(--bg);height:46px;padding:0 10px;width:100%;font-size:16px;min-width:0}
+.refundEditor input {cursor:text;text-align:right}
+.refundEditor input[aria-invalid=true] {border-color:var(--gold)}
+.refundEditor label+.refundLine {border-top:1px solid var(--stroke);margin-top:24px;padding-top:12px}
+.refundRow button {height:44px;font-size:23px}
+.refundEditor p,.refundLine p {font-size:14px;line-height:1.5}
+.refundEditor p {margin-top:18px}
+.refundSheet {background:#f3ebdc;color:#22241f;display:flex;flex-direction:column;justify-content:space-between;gap:22px}
+.refundSheet .due {font-size:clamp(32px,4.2vw,86px);font-weight:550;letter-spacing:-.06em;line-height:1.25;margin:12px 0;overflow-wrap:anywhere}
+.due span {font-size:.46em;letter-spacing:-.035em}
+.refundBar {display:flex;height:18px;gap:0;border-radius:4px;overflow:hidden;background:#d6cdbf;margin:18px 0}
+.refundBar i {background:#226857}
+.refundBar i:nth-child(2) {background:repeating-linear-gradient(120deg,#bc691f 0 3px,#edb571 3px 6px)}
+.refundBar i:last-child {background:#c9bfb0}
+@media(prefers-reduced-motion:no-preference){.refundBar i{transition:width .25s}}
+.refundSheet dl div {border-bottom:1px solid #34281930;padding:11px 0;font-size:15px}
+.refundSheet dd {margin:0;font-weight:650;max-width:55%}
+.refundSheet dl div:not(:first-child) dt:before {content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;background:#226857}
+.refundSheet dl div:nth-child(3) dt:before {background:repeating-linear-gradient(120deg,#bc691f 0 3px,#edb571 3px 6px)}
+.refundSheet dl div:last-child dt:before {background:#c9bfb0}
+.refundSheet p {color:#423e37;font-size:15px;line-height:1.5}
+#saveRefund {background:#20231f;color:#fff;padding:14px 18px;align-self:start;border-radius:5px}
+#saveRefund:hover {background:#345647}
+.lab button:disabled {opacity:.45;cursor:default}
+@media(max-width:900px){.labTitle,.refundDesk {grid-template-columns:minmax(0,1fr)}.labTitle em{display:inline}.refundLine{flex-wrap:wrap}.refundEditor,.refundSheet{padding:20px}.refundLine p{max-width:65ch}}
+@media(max-width:490px){.refundEditor,.refundSheet{padding:14px}.refundRow{grid-template-columns:minmax(0,1fr) 34% 30px;gap:4px}.refundEditor input,.refundEditor select{padding-inline:3px}.refundEditor label,.refundSheet dl div{font-size:14px}.refundEditor label{grid-template-columns:1fr 42%}.refundRow select{font-size:14px}.refundLine{gap:4px}.refundLine small{font-size:10px;letter-spacing:.5px}}

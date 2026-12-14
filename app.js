@@ -215,7 +215,7 @@ function setScene(i) {
   $(".copy").innerHTML =
     `<div class="label">Zürich, ${tr("Switzerland", "Schweiz")} &nbsp; / &nbsp; ${num(i)} / 05</div>
  <h1>${titles[i][0]}<br><em>${titles[i][1]}</em></h1><p>${story[i]}</p>
- <div class="cta"><a class="primary" href="#services-membership${i ? "/" + (i - 1) : ""}">${cta} ↗</a><a href="#home/lab" onclick="event.preventDefault();showCase()">${tr("Explore a case", "Fall ansehen")} ↓</a></div>`;
+ <div class="cta"><a class="primary" href="#services-membership${i ? "/" + (i - 1) : ""}">${cta} ↗</a><a href="#home/lab" onclick="event.preventDefault();showCase()">${tr("Calculate a refund", "Erstattung berechnen")} ↓</a></div>`;
   $("#caption").textContent = sceneNames()[i];
   document.querySelectorAll(".tabs button").forEach((el, k) => {
     el.classList.toggle("on", i === k);
@@ -871,7 +871,7 @@ const summaries = () =>
     ],
   );
 function render() {
-  stopReplay();
+
   let [id, n] = location.hash.slice(1).split("/");
   if (id === "journal" && n !== undefined && page !== "journal") {
     monthKey = "";
@@ -904,7 +904,7 @@ function render() {
   if (j === 5)
     body = `${photo(5, "panorama")}<div class="flex search"><input aria-label="Search articles" placeholder="${tr("Search 23 entries", "23 Einträge durchsuchen")}" oninput="results()"><button id="options" aria-expanded="false" onclick="toggleOptions(this)">${tr("Filters", "Filter")} ＋</button><select aria-label="Source" onchange="results()"><option value="">${tr("All sources", "Alle Quellen")}</option>${[...new Set(journal.map((x) => x[0].split(" · ")[0]))].map((x) => "<option>" + x + "</option>").join("")}</select><select id="topic" aria-label="Topic" onchange="results()"><option value="">${tr("All topics", "Alle Themen")}</option><option value="research">${tr("Technical research", "Technische Forschung")}</option><option value="assessment">${tr("Security assessment", "Sicherheitsprüfung")}</option></select><button id="unfilter" onclick="monthKey='';onlySaved=false;$('#book').classList.remove('on');$('input').value=$('select').value=$('#topic').value='';results()">${tr("Reset", "Zurücksetzen")}</button><button id="book" aria-label="Bookmarks" onclick="onlySaved=!onlySaved;this.classList.toggle('on',onlySaved);results()">★ <span id="saved">${saved.size}</span></button></div>${libraryControls()}<div id="list"></div>`;
   if (j === 6)
-    body = `${photo(0, "panorama")}<div class="split"><div><h3>Swiss Security Foundation</h3><p>${tr("Independent design and development study of Swiss Security Foundation. This portfolio is not an official service. All profiles, portraits and transaction scenarios are fictional.", "Unabhängige Designstudie zur Swiss Security Foundation. Kein offizieller Dienst. Alle Profile, Porträts und Transaktionen sind fiktiv.")}</p></div><div><h3>${tr("Explore the work", "Projekt entdecken")}</h3><p>${tr("Five interactive 3D scenes, a payment investigation and a searchable publication archive. No sign-in or transfer of funds.", "Fünf interaktive 3D-Szenen, eine Zahlungsprüfung und ein durchsuchbares Archiv. Keine Anmeldung oder Geldüberweisung.")}</p><a class="outline" href="https://github.com/fuckpolitics/swiss-security-foundation" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>`;
+    body = `${photo(0, "panorama")}<div class="split"><div><h3>Swiss Security Foundation</h3><p>${tr("Independent design and development study of Swiss Security Foundation. This portfolio is not an official service. All profiles, portraits and transaction scenarios are fictional.", "Unabhängige Designstudie zur Swiss Security Foundation. Kein offizieller Dienst. Alle Profile, Porträts und Transaktionen sind fiktiv.")}</p></div><div><h3>${tr("Explore the work", "Projekt entdecken")}</h3><p>${tr("Five interactive 3D scenes, a refund calculator and a searchable publication archive. No sign-in or transfer of funds.", "Fünf interaktive 3D-Szenen, einen Erstattungsrechner und ein durchsuchbares Archiv. Keine Anmeldung oder Geldüberweisung.")}</p><a class="outline" href="https://github.com/fuckpolitics/swiss-security-foundation" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>`;
   if (data[de][page]) {
     let [heading, ...rows] = data[de][page];
     title = heading;
@@ -912,7 +912,7 @@ function render() {
     if (j === 2) {
       body +=
         '<div class="serviceNav"><a href="#home/lab">' +
-        tr("Try the evidence check", "Belegprüfung starten") +
+        tr("Calculate a refund", "Erstattung berechnen") +
         ' ↗</a><a href="#working-groups">' +
         names()[3] +
         " →</a></div>";
@@ -955,217 +955,133 @@ function render() {
       focusItem();
   });
 }
-let sourceIndex = 2;
-let selectedEntry = -1;
-let replayTimer = null;
-let resumeReview = false;
-const chf = value => "CHF " + value.toLocaleString(de ? "de-CH" : "en-US");
-const activityStatus = entry => entry.posted ? tr("Posted", "Gebucht") : tr("Pending", "Vorgemerkt");
-const caseState = () => reconcileCase(caseFile.activity[selectedEntry]);
-
-function sourceRecords() {
-  const { payment, supplier, notice, activity } = caseFile;
-  const docs = [
-    { ...payment, title: tr("Payment receipt", "Zahlungsbeleg"),
-      party: tr("Buyer", "Käufer"), kind: tr("Debited", "Belastet"),
-      note: tr("The debit confirms how much left the buyer’s account. It does not show how much reached the supplier.",
-        "Die Belastung belegt den Abgang beim Käufer. Sie zeigt noch keinen Eingang beim Lieferanten.") },
-    { ...supplier, title: tr("Supplier statement", "Lieferantenauszug"),
-      party: tr("Supplier", "Lieferant"), kind: tr("Credited", "Gutgeschrieben"),
-      note: tr(`The payment reference matches. The supplier received ${chf(payment.amount - supplier.amount)} less than the buyer paid.`,
-        `Die Zahlungsreferenz stimmt überein. Beim Lieferanten kamen ${chf(payment.amount - supplier.amount)} weniger an.`) },
-    { ...notice, title: tr("Refund notice", "Erstattungsbeleg"),
-      party: tr("Processor", "Zahlungsdienst"), kind: tr("Initiated", "Veranlasst"),
-      note: tr(`The processor initiated a refund. Look for ${notice.id} on the buyer’s account to check whether it arrived.`,
-        `Der Zahlungsdienst hat die Erstattung veranlasst. Prüfe im Konto des Käufers, ob ${notice.id} gebucht wurde.`) },
-  ];
-  if (caseState().returned) docs.push({
-    ...activity[selectedEntry], title: tr("Bank credit", "Gutschrift"),
-    party: tr("Buyer", "Käufer"), kind: tr("Posted", "Gebucht"),
-    note: tr(`The buyer’s bank posted the refund. The net debit now matches the supplier’s credit of ${chf(supplier.amount)}.`,
-      `Die Erstattung wurde gebucht. Die Nettobelastung entspricht der Gutschrift von ${chf(supplier.amount)} beim Lieferanten.`),
-  });
-  return docs;
+function refundExample() {
+  return { paid: "2400", kept: "900", rows: [
+    { amount: "750", posted: true },
+    { amount: "450", posted: false }
+  ] };
 }
+let refund = refundExample();
+const money = cents => (cents / 100).toLocaleString(de ? "de-CH" : "en-US",
+  { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function stopReplay(resume = false) {
-  clearInterval(replayTimer);
-  replayTimer = null;
-  resumeReview = resume;
-  if ($("#replay")) $("#replay").textContent = resume
-    ? tr("▷ Resume", "▷ Weiter") : tr("▷ Replay", "▷ Abspielen");
+function amountField(value, label) {
+  // Preserve invalid text across edits so a negative amount never becomes positive.
+  return `<input autocomplete="off" type="text" inputmode="decimal" maxlength="13"
+    aria-label="${label}" value="${value.replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;")}" oninput="readRefund()">`;
 }
-function replay() {
-  if (replayTimer !== null) return stopReplay(true);
-  if (!resumeReview) sourceIndex = 0;
-  resumeReview = false;
+function refundRows() {
+  return refund.rows.map((r,i) => `<div class="refundRow">
+    <select aria-label="${tr("Status","Status")} ${i+1}" onchange="readRefund()">
+      <option value="posted" ${r.posted?"selected":""}>${tr("Received","Erhalten")}</option>
+      <option value="pending" ${r.posted?"":"selected"}>${tr("Pending","Ausstehend")}</option>
+    </select>
+    ${amountField(r.amount,tr("Refund","Erstattung")+" "+(i+1))}
+    <button aria-label="${tr("Remove refund","Erstattung entfernen")} ${i+1}" onclick="editRows(${i})">×</button>
+  </div>`).join("");
+}
+function editRows(i) {
+  if (i === -1) refund.rows.push({amount:"",posted:false});
+  else refund.rows.splice(i,1);
+  $("#refundRows").innerHTML = refundRows();
   paintLab();
-  $("#replay").textContent = tr("Ⅱ Pause", "Ⅱ Pause");
-  replayTimer = setInterval(() => {
-    if (document.hidden || !$("#case")) return stopReplay();
-    sourceIndex++;
-    paintLab();
-    if (sourceIndex === sourceRecords().length - 1) stopReplay();
-  }, 4800);
+  if (i === -1) $("#refundRows .refundRow:last-child input").focus();
+  else $("#addCredit").focus();
 }
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden && replayTimer !== null) stopReplay(true);
-});
-function reviewSource(index) {
-  stopReplay();
-  sourceIndex = index;
+function readRefund() {
+  const fields = $("#case").querySelectorAll("input");
+  refund.paid = fields[0].value;
+  refund.kept = fields[1].value;
+  const statuses = $("#case").querySelectorAll("select");
+  refund.rows = refund.rows.map((_,i) => ({
+    amount: fields[i+2].value, posted: statuses[i].value === "posted"
+  }));
   paintLab();
 }
-function reviewCredit(index) {
-  stopReplay();
-  selectedEntry = index;
-  sourceIndex = caseState().returned ? 3 : 2;
+function resetRefund(blank) {
+  refund = blank ? {paid:"",kept:"0",rows:[]} : refundExample();
+  $("#case").outerHTML = lab();
   paintLab();
-  if (index >= 0) $("#caseResult").scrollIntoView({ block: "nearest" });
+  $("#case input").focus({preventScroll:true});
 }
-function resetCase() {
-  reviewCredit(-1);
-  $("#case .sourcePick[aria-pressed=true]").focus({ preventScroll: true });
-  $("#case").scrollIntoView();
-}
-
-function trailGraphic() {
-  // Ribbons are proportional to the supplier credit and the disputed remainder.
-  const share = caseFile.supplier.amount / caseFile.payment.amount;
-  const split = 70 + 160 * share;
-  return `<svg class="ribbons" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
-    <defs>
-      <linearGradient id="paidBand"><stop stop-color="var(--gold)" stop-opacity=".12"/><stop offset="1" stop-color="var(--gold)" stop-opacity=".68"/></linearGradient>
-      <linearGradient id="gapBand"><stop stop-color="var(--gold)" stop-opacity=".12"/><stop offset="1" stop-color="var(--refund)" stop-opacity=".55"/></linearGradient>
-    </defs>
-    <path d="M0 70 C200 70 200 15 400 15 v${160*share} C200 ${15+160*share} 200 ${split} 0 ${split}Z" fill="url(#paidBand)"/>
-    <path d="M0 ${split} C200 ${split} 200 ${265-160*(1-share)} 400 ${265-160*(1-share)} V265 C200 265 200 230 0 230Z" fill="url(#gapBand)"/>
-    ${Array.from({length: 24}, (_, i) => {
-      const t = (i + 0.5) / 24;
-      const start = 70 + t * 160;
-      const end = t < share ? 15 + t * 160 : 265 - (1-t) * 160;
-      return `<path class="thread" d="M0 ${start} C200 ${start} 200 ${end} 400 ${end}" stroke="var(--${t < share ? 'gold' : 'refund'})"/>`;
-    }).join("")}
-    <path stroke="var(--gold)" stroke-width="8" d="M0 70V230 M400 15v${160*share}"/>
-    <path stroke="var(--refund)" stroke-width="8" d="M400 265v-${160*(1-share)}"/>
-  </svg>`;
-}
-
 function lab() {
-  const { payment, supplier, activity } = caseFile;
-  const { gap } = caseState();
-  const picks = tr(["Payment", "Supplier", "Refund", "Credit"],["Zahlung","Eingang","Erstattung","Buchung"]);
+  const paid = tr("Original payment","Ursprüngliche Zahlung");
+  const kept = tr("Agreed final cost, including fees","Endpreis inkl. Gebühren");
   return `<section class="lab" id="case" aria-labelledby="caseTitle">
-    <div class="label">${tr("Case study · Simulated records", "Fallstudie · Simulierte Belege")}</div>
-    <div class="labTitle"><h2 id="caseTitle" tabindex="-1">${tr("Where did the <em>funds go?</em>", "Wohin ging <em>das Geld?</em>")}</h2>
-      <p>${tr(`A buyer paid ${chf(payment.amount)}. The supplier received ${chf(supplier.amount)}. Did the buyer get the difference back? Check the records below.`,
-        `Der Käufer zahlte ${chf(payment.amount)}. Beim Lieferanten kamen ${chf(supplier.amount)} an. Wurde die Differenz erstattet? Prüfe die Belege.`)}</p></div>
-    <div class="caseDesk">
-      <div class="caseTrack">
-        <div class="deskLine"><small>${tr("Payment trail", "Zahlungsweg")} · CHF</small><button id="replay" onclick="replay()">${tr("▷ Replay", "▷ Abspielen")}</button></div>
-        <div class="transferMap">
-          ${trailGraphic()}
-          <button onclick="reviewSource(0)" class="routeStart"><span>${tr("Buyer paid", "Gezahlt")}</span><b>${chf(payment.amount).slice(4)}</b><small>100%</small></button>
-          <button onclick="reviewSource(1)" class="routePaid"><span>${tr("Supplier", "Lieferant")}</span><b>${chf(supplier.amount).slice(4)}</b><small>${100 * supplier.amount / payment.amount}%</small></button>
-          <button onclick="reviewSource(caseState().returned ? 3 : 2)" class="routeGap"><span></span><b>${chf(gap).slice(4)}</b><small>${100 * gap / payment.amount}%</small></button>
-        </div>
-        <div class="sourceList" role="group" aria-label="${tr('Source records','Belege')}">
-          ${picks.map((name,i)=>`<button class="sourcePick" onclick="reviewSource(${i})"><small>0${i+1}</small>${name}</button>`).join("")}
-        </div>
+    <div class="label">${tr("Refund calculator","Erstattungsrechner")} · CHF</div>
+    <div class="labTitle"><h2 id="caseTitle" tabindex="-1">${tr("How much is <em>still due?</em>", "Wie viel ist <em>noch offen?</em>")}</h2>
+      <p>${tr("Waiting for a refund in several parts? Enter the original payment and what you agreed to pay after returns or cancellations. Then add each refund once.",
+      "Kommt die Erstattung in Teilen? Gib die ursprüngliche Zahlung und den vereinbarten Endpreis nach der Rückgabe oder Stornierung ein. Erfasse jede Erstattung einmal.")}</p></div>
+    <div class="refundDesk">
+      <div class="refundEditor">
+        <div class="refundLine"><small>${tr("Amounts in CHF","Beträge in CHF")}</small>
+          <button onclick="resetRefund(true)">${tr("Clear all","Leeren")}</button></div>
+        <label>${paid}${amountField(refund.paid,paid)}</label>
+        <label>${kept}${amountField(refund.kept,kept)}</label>
+        <div class="refundLine"><small>${tr("Refunds","Erstattungen")}</small>
+          <button id="addCredit" onclick="editRows(-1)">＋ ${tr("Add refund","Hinzufügen")}</button></div>
+        <div id="refundRows">${refundRows()}</div>
+        <p>${tr("When a pending refund arrives, change its status to Received. Don’t add a second entry.", "Wenn die Erstattung eingeht, ändere den Status auf Erhalten. Lege keinen zweiten Eintrag an.")}</p>
       </div>
-      <div class="casePaper" aria-live="polite" aria-atomic="true"></div>
-    </div>
-    <div class="caseReview">
-      <div><small>${tr("Buyer’s account · 14 May · UTC", "Käuferkonto · 14. Mai · UTC")}</small>
-        <h3>${tr(`Which entry confirms the ${chf(gap)} refund?`, `Welche Zeile belegt die Erstattung von ${chf(gap)}?`)}</h3>
-        <p>${tr("Select one entry. Compare its reference, amount and booking status with the refund notice.", "Wähle einen Eintrag. Vergleiche Referenz, Betrag und Buchungsstatus mit dem Erstattungsbeleg.")}</p>
+      <div class="refundSheet">
+        <div id="refundSummary" role="status" aria-atomic="true"></div>
+        <button id="saveRefund" onclick="report()">${tr("Download breakdown","Aufstellung speichern")} ↓</button>
       </div>
-      <div class="bankRows">${activity.map((row,i) => `<button onclick="reviewCredit(${i})"><time>${row.time}</time><b>${row.id}</b><span>${activityStatus(row)}</span><strong>+ ${chf(row.amount)}</strong><i aria-hidden="true"></i></button>`).join("")}</div>
     </div>
-    <div id="caseResult" role="status" aria-atomic="true"></div>
-    <div class="caseActions">
-      <button onclick="report()" class="outline">${tr("Save case notes", "Bericht speichern")} ↓</button>
-      <button onclick="resetCase()" id="resetCase">↺ ${tr("Start over","Neu starten")}</button>
-    </div>
+    <div class="refundLine"><p>${tr("Example values are editable. Entries stay in this tab and disappear on reload.", "Beispielwerte sind editierbar. Eingaben bleiben in diesem Tab und verschwinden beim Neuladen.")}</p>
+    <button onclick="resetRefund(false)">↺ ${tr("Restore example","Beispiel laden")}</button></div>
   </section>`;
 }
-function caseFinding() {
-  const { result, net, gap } = caseState();
-  const entry = caseFile.activity[selectedEntry];
-  const {id} = caseFile.notice;
-  if (result === "reference") return [
-    tr("Same amount, different reference", "Gleicher Betrag, andere Referenz"),
-    tr(`This credit belongs to ${entry.id}. The refund notice lists ${id}. A matching amount alone cannot link the two records.`,
-       `Die Gutschrift gehört zu ${entry.id}. Auf dem Erstattungsbeleg steht ${id}. Der Betrag allein reicht als Nachweis nicht aus.`)
+function refundSummary(s) {
+  const label = s.balance < 0 ? tr("Received above target","Zu viel erhalten") :
+    s.balance === 0 ? tr("Fully reconciled","Ausgeglichen") : tr("Still outstanding","Noch offen");
+  const detail = [
+    [tr("Expected refund","Erwartete Erstattung"),s.expected],
+    [tr("Received","Erhalten"),s.posted],
+    [tr("Pending","Ausstehend"),s.pending],
+    [s.projected < 0 ? tr("Excess if all arrive","Überschuss nach Eingang") :
+      tr("Remaining if all arrive","Rest nach Eingang"), Math.abs(s.projected)]
   ];
-  if (result === "pending") return [
-    tr("Right reference, still pending", "Richtige Referenz, noch vorgemerkt"),
-    tr(`At ${entry.time}, the bank had recorded ${id} as pending. Look for its posted status. Two updates to one refund do not mean two credits.`,
-       `Um ${entry.time} war ${id} nur vorgemerkt. Suche die endgültige Buchung. Zwei Statusmeldungen sind keine zwei Gutschriften.`)
-  ];
-  if (result === "matched") return [
-    tr(`Refund confirmed · ${chf(gap)}`, `Erstattung bestätigt · ${chf(gap)}`),
-    tr(`At ${entry.time} UTC the bank posted ${id}. The buyer’s net payment was ${chf(net)}, exactly what the supplier received. Count the pending and posted entries only once.`,
-      `Um ${entry.time} UTC wurde ${id} gebucht. Der Käufer zahlte netto ${chf(net)}, genau den Eingang beim Lieferanten. Vormerkung und Buchung zählen zusammen nur einmal.`)
-  ];
-  return [tr("Refund unconfirmed", "Erstattung unbestätigt"),
-    tr(`The notice alone cannot prove that the buyer received ${chf(gap)}.`, `Der Beleg allein beweist keinen Eingang von ${chf(gap)} beim Käufer.`)];
+  let note;
+  if (s.balance < 0) note = tr("Check for duplicate entries or credits for another payment.", "Prüfe doppelte Einträge und Gutschriften für andere Zahlungen.");
+  else if (s.projected < 0) note = tr("Pending credits would exceed the expected refund. Check whether a received credit is still listed as pending.", "Mit den offenen Beträgen wäre die Erstattung zu hoch. Ist eine Gutschrift doppelt erfasst?");
+  else if (s.projected > 0) note = tr(`CHF ${money(s.projected)} is not covered by any refund listed here. Compare this gap with the cancellation or return confirmation.`, `CHF ${money(s.projected)} sind durch keine erfasste Erstattung gedeckt. Vergleiche die Differenz mit dem Storno- oder Rückgabebeleg.`);
+  else if (s.balance) note = tr("Pending credits cover the full gap. Mark them as received only when they appear as booked credits.", "Die offenen Beträge decken die Differenz. Markiere sie erst nach der Buchung als erhalten.");
+  else note = tr("Your net payment matches the agreed final cost.", "Die Nettozahlung entspricht dem vereinbarten Endpreis.");
+  return {label,detail,note};
 }
 function paintLab() {
-  const { returned } = caseState();
-  const docs = sourceRecords();
-  const doc = docs[sourceIndex];
-  const root = $("#case");
-  root.classList.toggle("settled", Boolean(returned));
-  $(".routeGap span").textContent = returned ? tr("Refunded","Erstattet") : tr("Unverified","Ungeklärt");
-  root.querySelectorAll(".sourcePick").forEach((el,i) => {
-    el.hidden = i >= docs.length;
-    el.setAttribute("aria-pressed", i === sourceIndex);
-    el.setAttribute("aria-controls", "sourceReceipt");
-  });
-  root.querySelectorAll(".transferMap button").forEach((el,i) =>
-    el.setAttribute("aria-pressed", i === Math.min(2,sourceIndex)));
-  $(".casePaper").innerHTML = `<div id="sourceReceipt">
-    <div class="deskLine"><small>${tr("Record","Beleg")} 0${sourceIndex+1}</small><small>${tr("14 May","14. Mai")} · ${doc.time} UTC</small></div>
-    <h3>${doc.title}</h3><div class="docAmount">${chf(doc.amount)}</div>
-    <dl><dt>${tr("Source","Quelle")}</dt><dd>${doc.party}</dd>
-      <dt>Status</dt><dd>${doc.kind}</dd>
-      <dt>${tr("Payment","Zahlung")}</dt><dd>${caseFile.payment.id}</dd>
-      ${sourceIndex >= 2 ? `<dt>${tr("Refund","Erstattung")}</dt><dd><mark>${doc.id}</mark></dd>` : ""}</dl>
-    <p>${doc.note}</p></div>`;
-  root.querySelectorAll(".bankRows button").forEach((el,i) => {
-    el.setAttribute("aria-pressed", selectedEntry === i);
-    el.querySelector("i").textContent = selectedEntry === i ? (returned ? "✓" : "×") : "";
-  });
-  const [title, detail] = caseFinding();
-  $("#caseResult").innerHTML = selectedEntry < 0 ? "" : `<strong>${title}</strong><p>${detail}</p>`;
-  $("#resetCase").hidden = selectedEntry < 0 && sourceIndex === 2;
+  const s = reconcileCase(refund);
+  const out = $("#refundSummary");
+  $("#saveRefund").disabled = !!s.error;
+  $("#addCredit").disabled = refund.rows.length >= 100;
+  $("#case").querySelectorAll("input").forEach((el,i) => el.setAttribute("aria-invalid",i===s.invalid));
+  if (s.error) {
+    out.textContent = s.error==="retained" ? tr("Final cost cannot exceed the original payment.","Der Endpreis darf die Zahlung nicht übersteigen.") :
+      s.error==="zero" ? tr("Enter a payment above zero.","Gib eine Zahlung über null ein.") :
+      tr("Enter an amount without thousands separators, for example 1250.50 or 1250,50.", "Betrag ohne Tausendertrennzeichen eingeben, z. B. 1250,50.");
+    return;
+  }
+  const {label,detail,note} = refundSummary(s);
+  const portions = [s.posted,s.pending,Math.max(0,s.projected)];
+  const total = Math.max(s.expected,s.posted+s.pending,1);
+  out.innerHTML = `<small>${label}</small><div class="due"><span>CHF</span> ${money(Math.abs(s.balance))}</div>
+    <div class="refundBar" aria-hidden="true">${portions.map(v=>`<i style="width:${100*v/total}%"></i>`).join("")}</div>
+    <dl>${detail.map(([key,v])=>`<div><dt>${key}</dt><dd>${money(v)}</dd></div>`).join("")}</dl><p>${note}</p>`;
 }
 function report() {
-  const { gap, unresolved, returned } = caseState();
-  const notes = [
-    tr("Payment review · Simulated records · 14 May · UTC", "Zahlungsprüfung · Simulierte Belege · 14. Mai · UTC"),
-    "",
-    ...sourceRecords().map(d => [d.time, d.title, d.kind, chf(d.amount), d.id, d.parent].filter(Boolean).join("  ")),
-    "",
-    tr("Buyer’s account · Status history", "Käuferkonto · Statusverlauf"),
-    ...caseFile.activity.map((d,i) => [i === selectedEntry ? "→" : " ", d.time, d.id, chf(d.amount), activityStatus(d)].join("  ")),
-    "",
-    tr("Difference","Differenz") + "  " + chf(gap),
-    tr("Verified refund","Belegte Erstattung") + "  " + chf(returned),
-    tr("Still to verify","Noch zu prüfen") + "  " + chf(unresolved),
-    ...caseFinding(),
-    "",
-    tr("Review checklist", "Checkliste"),
-    tr("1. Match the payment reference on the debit and the supplier credit.", "1. Zahlungsreferenz bei Belastung und Eingang abgleichen."),
-    tr("2. Link the refund notice to the original payment and compare the amount.", "2. Erstattungsbeleg der Zahlung zuordnen und Betrag vergleichen."),
-    tr("3. Verify that the bank posted the matching refund. Count each refund once.", "3. Buchung der Erstattung prüfen. Jede Erstattung nur einmal zählen."),
-  ];
+  const s = reconcileCase(refund);
+  if (s.error) return;
+  const {label,detail,note} = refundSummary(s);
+  const lines = [tr("Refund breakdown","Erstattungsübersicht")+" · CHF",
+    tr("Payment","Zahlung")+"  "+money(s.total),tr("Final cost","Endpreis")+"  "+money(s.retained),"",
+    ...refund.rows.map((r,i)=>[i+1,r.posted?tr("Received","Erhalten"):tr("Pending","Ausstehend"),money(centimes(r.amount))].join("  ")),
+    "",...detail.map(([k,v])=>k+"  "+money(v)),label+"  "+money(Math.abs(s.balance)),"",note];
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([notes.join("\n")], { type: "text/plain;charset=utf-8" }));
-  a.download = "case-PAY-8041.txt";
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")], {type:"text/plain;charset=utf-8"}));
+  a.download = "refund-CHF.txt";
   a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 }
 function findContent() {
   const box = $("#finder"),
@@ -1176,7 +1092,7 @@ function findContent() {
   const index = [
     [tr("Research briefing", "Forschungsdossier"), "Journal · PDF", "journal/brief"],
     ...ids.map((x, i) => [names()[i], tr("Page", "Seite"), x]),
-    [tr("Where did the funds go? · Refund review", "Wohin ging das Geld? · Erstattung"), "Demo", "home/lab"],
+    [tr("Refund calculator · How much is still due?", "Erstattungsrechner"), "Demo", "home/lab"],
     ...people.map((p, i) => [p[0], p[de + 1], "team/" + i]),
     ...journal.map(([m, t], i) => [t, "Journal · " + m.split(" · ").pop(), "journal/" + i]),
     ...Object.entries(data[de]).flatMap(([key, rows]) =>

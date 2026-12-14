@@ -1,28 +1,23 @@
-// One simulated case, in whole CHF. Activity rows are status observations,
-// not three receipts to sum. A pending refund becomes a posted credit.
-const caseFile = {
-  payment: { time: "09:14", amount: 24000, id: "PAY-8041" },
-  supplier: { time: "09:38", amount: 18000, id: "PAY-8041" },
-  notice: { time: "10:05", amount: 6000, id: "RF-209", parent: "PAY-8041" },
-  activity: [
-    { time: "10:18", amount: 6000, id: "RF-290", posted: true },
-    { time: "10:42", amount: 6000, id: "RF-209", posted: false },
-    { time: "11:06", amount: 6000, id: "RF-209", posted: true },
-  ],
-};
-
-function reconcileCase(entry, file = caseFile) {
-  const { payment, supplier, notice } = file;
-  const gap = payment.amount - supplier.amount;
-  const linked = payment.id === supplier.id && payment.id === notice.parent;
-  let result = "open";
-  if (entry) {
-    if (!linked || entry.id !== notice.id) result = "reference";
-    else if (entry.amount !== gap || notice.amount !== gap) result = "amount";
-    else result = entry.posted ? "matched" : "pending";
-  }
-  const returned = result === "matched" ? entry.amount : 0;
-  return { gap, returned, unresolved: gap - returned, net: payment.amount - returned, result };
+// Keep arithmetic in integer centimes. Never round ambiguous inputs.
+function centimes(raw) {
+  const match = /^(\d{1,10})(?:[.,](\d{1,2}))?$/.exec(raw.trim());
+  return match ? Number(match[1]) * 100 + Number((match[2] || "").padEnd(2, "0")) : null;
 }
 
-if (typeof module !== "undefined") module.exports = { caseFile, reconcileCase };
+function reconcileCase({ paid, kept, rows }) {
+  const amounts = [paid, kept, ...rows.map(row => row.amount)].map(centimes);
+  const invalid = amounts.findIndex(x => x === null);
+  if (invalid >= 0) return { error: "format", invalid };
+  const [total, retained, ...credits] = amounts;
+  if (!total) return { error: "zero", invalid: 0 };
+  if (retained > total) return { error: "retained", invalid: 1 };
+  let posted = 0, pending = 0;
+  credits.forEach((value,i) => {
+    if (rows[i].posted) posted += value;
+    else pending += value;
+  });
+  const expected = total - retained;
+  const balance = expected - posted;
+  return { total, retained, expected, posted, pending, balance, projected: balance - pending };
+}
+if (typeof module !== "undefined") module.exports = { centimes, reconcileCase };

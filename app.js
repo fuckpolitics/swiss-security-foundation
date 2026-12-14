@@ -215,7 +215,7 @@ function setScene(i) {
   $(".copy").innerHTML =
     `<div class="label">Zürich, ${tr("Switzerland", "Schweiz")} &nbsp; / &nbsp; ${num(i)} / 05</div>
  <h1>${titles[i][0]}<br><em>${titles[i][1]}</em></h1><p>${story[i]}</p>
- <div class="cta"><a class="primary" href="#services-membership${i ? "/" + (i - 1) : ""}">${cta} ↗</a><a href="#home/lab" onclick="event.preventDefault();showCase()">${tr("Calculate a refund", "Erstattung berechnen")} ↓</a></div>`;
+ <div class="cta"><a class="primary" href="#services-membership${i ? "/" + (i - 1) : ""}">${cta} ↗</a><a href="#home/lab" onclick="event.preventDefault();showCase()">${tr("Explore a case", "Fall ansehen")} ↓</a></div>`;
   $("#caption").textContent = sceneNames()[i];
   document.querySelectorAll(".tabs button").forEach((el, k) => {
     el.classList.toggle("on", i === k);
@@ -904,7 +904,7 @@ function render() {
   if (j === 5)
     body = `${photo(5, "panorama")}<div class="flex search"><input aria-label="Search articles" placeholder="${tr("Search 23 entries", "23 Einträge durchsuchen")}" oninput="results()"><button id="options" aria-expanded="false" onclick="toggleOptions(this)">${tr("Filters", "Filter")} ＋</button><select aria-label="Source" onchange="results()"><option value="">${tr("All sources", "Alle Quellen")}</option>${[...new Set(journal.map((x) => x[0].split(" · ")[0]))].map((x) => "<option>" + x + "</option>").join("")}</select><select id="topic" aria-label="Topic" onchange="results()"><option value="">${tr("All topics", "Alle Themen")}</option><option value="research">${tr("Technical research", "Technische Forschung")}</option><option value="assessment">${tr("Security assessment", "Sicherheitsprüfung")}</option></select><button id="unfilter" onclick="monthKey='';onlySaved=false;$('#book').classList.remove('on');$('input').value=$('select').value=$('#topic').value='';results()">${tr("Reset", "Zurücksetzen")}</button><button id="book" aria-label="Bookmarks" onclick="onlySaved=!onlySaved;this.classList.toggle('on',onlySaved);results()">★ <span id="saved">${saved.size}</span></button></div>${libraryControls()}<div id="list"></div>`;
   if (j === 6)
-    body = `${photo(0, "panorama")}<div class="split"><div><h3>Swiss Security Foundation</h3><p>${tr("Independent design and development study of Swiss Security Foundation. This portfolio is not an official service. All profiles, portraits and transaction scenarios are fictional.", "Unabhängige Designstudie zur Swiss Security Foundation. Kein offizieller Dienst. Alle Profile, Porträts und Transaktionen sind fiktiv.")}</p></div><div><h3>${tr("Explore the work", "Projekt entdecken")}</h3><p>${tr("Five interactive 3D scenes, a refund calculator and a searchable publication archive. No sign-in or transfer of funds.", "Fünf interaktive 3D-Szenen, einen Erstattungsrechner und ein durchsuchbares Archiv. Keine Anmeldung oder Geldüberweisung.")}</p><a class="outline" href="https://github.com/fuckpolitics/swiss-security-foundation" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>`;
+    body = `${photo(0, "panorama")}<div class="split"><div><h3>Swiss Security Foundation</h3><p>${tr("Independent design and development study of Swiss Security Foundation. This portfolio is not an official service. All profiles, portraits and transaction scenarios are fictional.", "Unabhängige Designstudie zur Swiss Security Foundation. Kein offizieller Dienst. Alle Profile, Porträts und Transaktionen sind fiktiv.")}</p></div><div><h3>${tr("Explore the work", "Projekt entdecken")}</h3><p>${tr("Five interactive 3D scenes, an interactive investigation and a searchable publication archive. No sign-in or transfer of funds.", "Fünf interaktive 3D-Szenen, eine Fallanalyse und ein durchsuchbares Archiv. Keine Anmeldung oder Geldüberweisung.")}</p><a class="outline" href="https://github.com/fuckpolitics/swiss-security-foundation" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>`;
   if (data[de][page]) {
     let [heading, ...rows] = data[de][page];
     title = heading;
@@ -912,7 +912,7 @@ function render() {
     if (j === 2) {
       body +=
         '<div class="serviceNav"><a href="#home/lab">' +
-        tr("Calculate a refund", "Erstattung berechnen") +
+        tr("Explore a case", "Fall ansehen") +
         ' ↗</a><a href="#working-groups">' +
         names()[3] +
         " →</a></div>";
@@ -955,134 +955,6 @@ function render() {
       focusItem();
   });
 }
-function refundExample() {
-  return { paid: "2400", kept: "900", rows: [
-    { amount: "750", posted: true },
-    { amount: "450", posted: false }
-  ] };
-}
-let refund = refundExample();
-const money = cents => (cents / 100).toLocaleString(de ? "de-CH" : "en-US",
-  { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-function amountField(value, label) {
-  // Preserve invalid text across edits so a negative amount never becomes positive.
-  return `<input autocomplete="off" type="text" inputmode="decimal" maxlength="13"
-    aria-label="${label}" value="${value.replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;")}" oninput="readRefund()">`;
-}
-function refundRows() {
-  return refund.rows.map((r,i) => `<div class="refundRow">
-    <select aria-label="${tr("Status","Status")} ${i+1}" onchange="readRefund()">
-      <option value="posted" ${r.posted?"selected":""}>${tr("Received","Erhalten")}</option>
-      <option value="pending" ${r.posted?"":"selected"}>${tr("Pending","Ausstehend")}</option>
-    </select>
-    ${amountField(r.amount,tr("Refund","Erstattung")+" "+(i+1))}
-    <button aria-label="${tr("Remove refund","Erstattung entfernen")} ${i+1}" onclick="editRows(${i})">×</button>
-  </div>`).join("");
-}
-function editRows(i) {
-  if (i === -1) refund.rows.push({amount:"",posted:false});
-  else refund.rows.splice(i,1);
-  $("#refundRows").innerHTML = refundRows();
-  paintLab();
-  if (i === -1) $("#refundRows .refundRow:last-child input").focus();
-  else $("#addCredit").focus();
-}
-function readRefund() {
-  const fields = $("#case").querySelectorAll("input");
-  refund.paid = fields[0].value;
-  refund.kept = fields[1].value;
-  const statuses = $("#case").querySelectorAll("select");
-  refund.rows = refund.rows.map((_,i) => ({
-    amount: fields[i+2].value, posted: statuses[i].value === "posted"
-  }));
-  paintLab();
-}
-function resetRefund(blank) {
-  refund = blank ? {paid:"",kept:"0",rows:[]} : refundExample();
-  $("#case").outerHTML = lab();
-  paintLab();
-  $("#case input").focus({preventScroll:true});
-}
-function lab() {
-  const paid = tr("Original payment","Ursprüngliche Zahlung");
-  const kept = tr("Agreed final cost, including fees","Endpreis inkl. Gebühren");
-  return `<section class="lab" id="case" aria-labelledby="caseTitle">
-    <div class="label">${tr("Refund calculator","Erstattungsrechner")} · CHF</div>
-    <div class="labTitle"><h2 id="caseTitle" tabindex="-1">${tr("How much is <em>still due?</em>", "Wie viel ist <em>noch offen?</em>")}</h2>
-      <p>${tr("Waiting for a refund in several parts? Enter the original payment and what you agreed to pay after returns or cancellations. Then add each refund once.",
-      "Kommt die Erstattung in Teilen? Gib die ursprüngliche Zahlung und den vereinbarten Endpreis nach der Rückgabe oder Stornierung ein. Erfasse jede Erstattung einmal.")}</p></div>
-    <div class="refundDesk">
-      <div class="refundEditor">
-        <div class="refundLine"><small>${tr("Amounts in CHF","Beträge in CHF")}</small>
-          <button onclick="resetRefund(true)">${tr("Clear all","Leeren")}</button></div>
-        <label>${paid}${amountField(refund.paid,paid)}</label>
-        <label>${kept}${amountField(refund.kept,kept)}</label>
-        <div class="refundLine"><small>${tr("Refunds","Erstattungen")}</small>
-          <button id="addCredit" onclick="editRows(-1)">＋ ${tr("Add refund","Hinzufügen")}</button></div>
-        <div id="refundRows">${refundRows()}</div>
-        <p>${tr("When a pending refund arrives, change its status to Received. Don’t add a second entry.", "Wenn die Erstattung eingeht, ändere den Status auf Erhalten. Lege keinen zweiten Eintrag an.")}</p>
-      </div>
-      <div class="refundSheet">
-        <div id="refundSummary" role="status" aria-atomic="true"></div>
-        <button id="saveRefund" onclick="report()">${tr("Download breakdown","Aufstellung speichern")} ↓</button>
-      </div>
-    </div>
-    <div class="refundLine"><p>${tr("Example values are editable. Entries stay in this tab and disappear on reload.", "Beispielwerte sind editierbar. Eingaben bleiben in diesem Tab und verschwinden beim Neuladen.")}</p>
-    <button onclick="resetRefund(false)">↺ ${tr("Restore example","Beispiel laden")}</button></div>
-  </section>`;
-}
-function refundSummary(s) {
-  const label = s.balance < 0 ? tr("Received above target","Zu viel erhalten") :
-    s.balance === 0 ? tr("Fully reconciled","Ausgeglichen") : tr("Still outstanding","Noch offen");
-  const detail = [
-    [tr("Expected refund","Erwartete Erstattung"),s.expected],
-    [tr("Received","Erhalten"),s.posted],
-    [tr("Pending","Ausstehend"),s.pending],
-    [s.projected < 0 ? tr("Excess if all arrive","Überschuss nach Eingang") :
-      tr("Remaining if all arrive","Rest nach Eingang"), Math.abs(s.projected)]
-  ];
-  let note;
-  if (s.balance < 0) note = tr("Check for duplicate entries or credits for another payment.", "Prüfe doppelte Einträge und Gutschriften für andere Zahlungen.");
-  else if (s.projected < 0) note = tr("Pending credits would exceed the expected refund. Check whether a received credit is still listed as pending.", "Mit den offenen Beträgen wäre die Erstattung zu hoch. Ist eine Gutschrift doppelt erfasst?");
-  else if (s.projected > 0) note = tr(`CHF ${money(s.projected)} is not covered by any refund listed here. Compare this gap with the cancellation or return confirmation.`, `CHF ${money(s.projected)} sind durch keine erfasste Erstattung gedeckt. Vergleiche die Differenz mit dem Storno- oder Rückgabebeleg.`);
-  else if (s.balance) note = tr("Pending credits cover the full gap. Mark them as received only when they appear as booked credits.", "Die offenen Beträge decken die Differenz. Markiere sie erst nach der Buchung als erhalten.");
-  else note = tr("Your net payment matches the agreed final cost.", "Die Nettozahlung entspricht dem vereinbarten Endpreis.");
-  return {label,detail,note};
-}
-function paintLab() {
-  const s = reconcileCase(refund);
-  const out = $("#refundSummary");
-  $("#saveRefund").disabled = !!s.error;
-  $("#addCredit").disabled = refund.rows.length >= 100;
-  $("#case").querySelectorAll("input").forEach((el,i) => el.setAttribute("aria-invalid",i===s.invalid));
-  if (s.error) {
-    out.textContent = s.error==="retained" ? tr("Final cost cannot exceed the original payment.","Der Endpreis darf die Zahlung nicht übersteigen.") :
-      s.error==="zero" ? tr("Enter a payment above zero.","Gib eine Zahlung über null ein.") :
-      tr("Enter an amount without thousands separators, for example 1250.50 or 1250,50.", "Betrag ohne Tausendertrennzeichen eingeben, z. B. 1250,50.");
-    return;
-  }
-  const {label,detail,note} = refundSummary(s);
-  const portions = [s.posted,s.pending,Math.max(0,s.projected)];
-  const total = Math.max(s.expected,s.posted+s.pending,1);
-  out.innerHTML = `<small>${label}</small><div class="due"><span>CHF</span> ${money(Math.abs(s.balance))}</div>
-    <div class="refundBar" aria-hidden="true">${portions.map(v=>`<i style="width:${100*v/total}%"></i>`).join("")}</div>
-    <dl>${detail.map(([key,v])=>`<div><dt>${key}</dt><dd>${money(v)}</dd></div>`).join("")}</dl><p>${note}</p>`;
-}
-function report() {
-  const s = reconcileCase(refund);
-  if (s.error) return;
-  const {label,detail,note} = refundSummary(s);
-  const lines = [tr("Refund breakdown","Erstattungsübersicht")+" · CHF",
-    tr("Payment","Zahlung")+"  "+money(s.total),tr("Final cost","Endpreis")+"  "+money(s.retained),"",
-    ...refund.rows.map((r,i)=>[i+1,r.posted?tr("Received","Erhalten"):tr("Pending","Ausstehend"),money(centimes(r.amount))].join("  ")),
-    "",...detail.map(([k,v])=>k+"  "+money(v)),label+"  "+money(Math.abs(s.balance)),"",note];
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([lines.join("\n")], {type:"text/plain;charset=utf-8"}));
-  a.download = "refund-CHF.txt";
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-}
 function findContent() {
   const box = $("#finder"),
     query = $("#query"),
@@ -1092,7 +964,7 @@ function findContent() {
   const index = [
     [tr("Research briefing", "Forschungsdossier"), "Journal · PDF", "journal/brief"],
     ...ids.map((x, i) => [names()[i], tr("Page", "Seite"), x]),
-    [tr("Refund calculator · How much is still due?", "Erstattungsrechner"), "Demo", "home/lab"],
+    [tr("Interactive investigation · Asset tracing", "Fallanalyse"), "Demo", "home/lab"],
     ...people.map((p, i) => [p[0], p[de + 1], "team/" + i]),
     ...journal.map(([m, t], i) => [t, "Journal · " + m.split(" · ").pop(), "journal/" + i]),
     ...Object.entries(data[de]).flatMap(([key, rows]) =>

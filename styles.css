@@ -2475,41 +2475,36 @@ button:disabled {
   }
 }
 
-/* Refund calculator */
+/* Interactive investigation */
 #caseTitle:focus {outline:none}
-.labTitle,.refundDesk {display:grid;grid-template-columns:1.1fr 1fr;gap:5vw;align-items:center;margin:25px 0}
-.labTitle h2,.labTitle p,.lab p {margin:0}
-.labTitle em {display:block}
-.refundDesk {border:1px solid var(--stroke);border-radius:10px;overflow:hidden;align-items:stretch;gap:0;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);font-variant-numeric:tabular-nums}
-.refundEditor,.refundSheet {padding:clamp(20px,3vw,60px)}
-.refundEditor {background:radial-gradient(var(--stroke) .65px,transparent .9px) center/18px 18px}
-.refundLine,.refundSheet dl div {display:flex;align-items:center;justify-content:space-between;gap:12px}
-.refundLine button {color:var(--gold);white-space:nowrap;min-height:44px}
-.refundEditor label,.refundRow {display:grid;grid-template-columns:minmax(0,1fr) 36%;gap:12px;align-items:center;margin:10px 0;font-size:15px}
-.refundRow {grid-template-columns:minmax(0,1fr) 36% 36px}
-.refundEditor input,.refundEditor select {border:1px solid var(--stroke);border-radius:5px;background:var(--bg);height:46px;padding:0 10px;width:100%;font-size:16px;min-width:0}
-.refundEditor input {cursor:text;text-align:right}
-.refundEditor input[aria-invalid=true] {border-color:var(--gold)}
-.refundEditor label+.refundLine {border-top:1px solid var(--stroke);margin-top:24px;padding-top:12px}
-.refundRow button {height:44px;font-size:23px}
-.refundEditor p,.refundLine p {font-size:14px;line-height:1.5}
-.refundEditor p {margin-top:18px}
-.refundSheet {background:#f3ebdc;color:#22241f;display:flex;flex-direction:column;justify-content:space-between;gap:22px}
-.refundSheet .due {font-size:clamp(32px,4.2vw,86px);font-weight:550;letter-spacing:-.06em;line-height:1.25;margin:12px 0;overflow-wrap:anywhere}
-.due span {font-size:.46em;letter-spacing:-.035em}
-.refundBar {display:flex;height:18px;gap:0;border-radius:4px;overflow:hidden;background:#d6cdbf;margin:18px 0}
-.refundBar i {background:#226857}
-.refundBar i:nth-child(2) {background:repeating-linear-gradient(120deg,#bc691f 0 3px,#edb571 3px 6px)}
-.refundBar i:last-child {background:#c9bfb0}
-@media(prefers-reduced-motion:no-preference){.refundBar i{transition:width .25s}}
-.refundSheet dl div {border-bottom:1px solid #34281930;padding:11px 0;font-size:15px}
-.refundSheet dd {margin:0;font-weight:650;max-width:55%}
-.refundSheet dl div:not(:first-child) dt:before {content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;background:#226857}
-.refundSheet dl div:nth-child(3) dt:before {background:repeating-linear-gradient(120deg,#bc691f 0 3px,#edb571 3px 6px)}
-.refundSheet dl div:last-child dt:before {background:#c9bfb0}
-.refundSheet p {color:#423e37;font-size:15px;line-height:1.5}
-#saveRefund {background:#20231f;color:#fff;padding:14px 18px;align-self:start;border-radius:5px}
-#saveRefund:hover {background:#345647}
-.lab button:disabled {opacity:.45;cursor:default}
-@media(max-width:900px){.labTitle,.refundDesk {grid-template-columns:minmax(0,1fr)}.labTitle em{display:inline}.refundLine{flex-wrap:wrap}.refundEditor,.refundSheet{padding:20px}.refundLine p{max-width:65ch}}
-@media(max-width:490px){.refundEditor,.refundSheet{padding:14px}.refundRow{grid-template-columns:minmax(0,1fr) 34% 30px;gap:4px}.refundEditor input,.refundEditor select{padding-inline:3px}.refundEditor label,.refundSheet dl div{font-size:14px}.refundEditor label{grid-template-columns:1fr 42%}.refundRow select{font-size:14px}.refundLine{gap:4px}.refundLine small{font-size:10px;letter-spacing:.5px}}
+#caseTitle {margin:20px 0 38px}
+.viewChoices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.viewChoices button {text-align:left;padding:17px 0;border-top:2px solid var(--stroke);font-size:clamp(15px,1.3vw,26px)}
+.viewChoices small {margin-right:14px}
+.viewChoices button[aria-pressed=true] {border-color:var(--gold);color:var(--gold)}
+#caseView {display:grid;grid-template-columns:1.55fr 1fr;border:1px solid var(--stroke);border-radius:8px;overflow:hidden}
+.trailArt {display:grid;align-content:center;gap:14px;background:radial-gradient(ellipse at 56% 55%,#bd854012,transparent 70%),radial-gradient(#ffffff23 .7px,transparent 1px) center/18px 18px,#101213;color:#ccc;padding:clamp(15px,2.4vw,48px)}
+.trailArt svg {width:100%;font-family:monospace}
+.trailText {padding:clamp(24px,3vw,64px);background:#88888808;display:flex;flex-direction:column;align-items:start}
+.trailText small,.trailText button {color:var(--gold)}
+.trailText h3 {margin:18px 0;font-size:clamp(25px,2.35vw,54px)}
+.trailText p {margin:0 0 20px;line-height:1.6;font-size:clamp(16px,1.2vw,24px)}
+.trailText button {margin-top:auto;min-height:44px;text-align:left}
+@media(prefers-reduced-motion:no-preference){
+ .running .pulseWire {stroke-dasharray:100;animation:drawTrace 1.15s ease-out var(--delay) both}
+ .running .volumeBar,.running .matchBand {transform-box:fill-box;transform-origin:left;animation:growTrace .85s ease-out var(--delay) both}
+ @keyframes drawTrace {from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+ @keyframes growTrace {from{transform:scaleX(0)}to{transform:scaleX(1)}}
+}
+@media(max-width:850px){
+ #caseView {grid-template-columns:minmax(0,1fr)}
+ .viewChoices {gap:8px}
+ .viewChoices small {display:block;margin-bottom:5px}
+ .viewChoices button {font-size:clamp(12px,2.3vw,16px);padding:10px 0;align-content:start;hyphens:auto}
+ .trailText {padding:20px}
+ .trailArt {padding:14px 8px}
+ .trailArt small {margin-left:6px;letter-spacing:.6px}
+ .trailText h3 {margin:10px 0}
+ .trailText p {margin-bottom:10px}
+ #caseTitle {margin-bottom:24px}
+}

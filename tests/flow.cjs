@@ -11,31 +11,21 @@ async function check(browser) {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(target, { waitUntil: "domcontentloaded", timeout: 25000 });
-  const due = async value => assert.equal(await page.innerText(".due"),"CHF "+value);
   for (const lang of ["en","de"]) {
     if(lang==="de") await page.click("#lang");
     for (const width of [320,390,768,950,1366]) {
       await page.setViewportSize({width,height:820});
-      await due("750.00");
-      await page.locator(".refundRow select").last().selectOption("posted");
-      await due("300.00");
-      await page.click("#addCredit");
-      await page.locator(".refundRow input").last().fill("300,00");
-      await page.locator(".refundRow select").last().selectOption("posted");
-      await due("0.00");
-      await page.locator(".refundRow input").last().fill("310");
-      await due("10.00");
-      assert(await page.evaluate(()=>document.querySelector("#case").scrollWidth<=innerWidth));
-      await page.locator(".refundRow button").last().click();
-      await due("300.00");
-      await page.locator("#case input").first().fill("5");
-      assert(await page.isDisabled("#saveRefund"));
-      await page.locator("#case > .refundLine button").click();
+      for (const [i,selector] of [".pulseWire",".volumeBar",".matchBand"].entries()) {
+        await page.locator(".viewChoices button").nth(i).click();
+        await page.locator(".trailArt").scrollIntoViewIfNeeded();
+        await page.waitForSelector(".running "+selector, {state:"attached"});
+        assert.equal(await page.locator(".viewChoices [aria-pressed=true]").count(),1);
+        assert(await page.evaluate(()=>document.querySelector("#case").scrollWidth<=innerWidth));
+      }
+      await page.locator(".trailText button").press("Enter");
+      await page.waitForSelector(".pulseWire", {state:"attached"});
       console.log(lang,width,"passed");
     }
-    const downloaded=page.waitForEvent("download");
-    await page.click("#saveRefund");
-    assert.match(require("node:fs").readFileSync(await (await downloaded).path(),"utf8"),/750.00/);
     await page.click("#theme");
   }
   assert.deepEqual(errors, []);

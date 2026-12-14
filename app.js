@@ -904,7 +904,7 @@ function render() {
   if (j === 5)
     body = `${photo(5, "panorama")}<div class="flex search"><input aria-label="Search articles" placeholder="${tr("Search 23 entries", "23 Einträge durchsuchen")}" oninput="results()"><button id="options" aria-expanded="false" onclick="toggleOptions(this)">${tr("Filters", "Filter")} ＋</button><select aria-label="Source" onchange="results()"><option value="">${tr("All sources", "Alle Quellen")}</option>${[...new Set(journal.map((x) => x[0].split(" · ")[0]))].map((x) => "<option>" + x + "</option>").join("")}</select><select id="topic" aria-label="Topic" onchange="results()"><option value="">${tr("All topics", "Alle Themen")}</option><option value="research">${tr("Technical research", "Technische Forschung")}</option><option value="assessment">${tr("Security assessment", "Sicherheitsprüfung")}</option></select><button id="unfilter" onclick="monthKey='';onlySaved=false;$('#book').classList.remove('on');$('input').value=$('select').value=$('#topic').value='';results()">${tr("Reset", "Zurücksetzen")}</button><button id="book" aria-label="Bookmarks" onclick="onlySaved=!onlySaved;this.classList.toggle('on',onlySaved);results()">★ <span id="saved">${saved.size}</span></button></div>${libraryControls()}<div id="list"></div>`;
   if (j === 6)
-    body = `${photo(0, "panorama")}<div class="split"><div><h3>Swiss Security Foundation</h3><p>${tr("Independent design and development study of Swiss Security Foundation. This portfolio is not an official service. All profiles, portraits and transaction scenarios are fictional.", "Unabhängige Designstudie zur Swiss Security Foundation. Kein offizieller Dienst. Alle Profile, Porträts und Transaktionen sind fiktiv.")}</p></div><div><h3>${tr("Explore the work", "Projekt entdecken")}</h3><p>${tr("Five interactive 3D scenes, a transaction timeline and a searchable publication archive. No sign-in or transfer of funds.", "Fünf interaktive 3D-Szenen, eine Zeitachse und ein durchsuchbares Archiv. Keine Anmeldung oder Geldüberweisung.")}</p><a class="outline" href="https://github.com/fuckpolitics/swiss-security-foundation" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>`;
+    body = `${photo(0, "panorama")}<div class="split"><div><h3>Swiss Security Foundation</h3><p>${tr("Independent design and development study of Swiss Security Foundation. This portfolio is not an official service. All profiles, portraits and transaction scenarios are fictional.", "Unabhängige Designstudie zur Swiss Security Foundation. Kein offizieller Dienst. Alle Profile, Porträts und Transaktionen sind fiktiv.")}</p></div><div><h3>${tr("Explore the work", "Projekt entdecken")}</h3><p>${tr("Five interactive 3D scenes, a payment investigation and a searchable publication archive. No sign-in or transfer of funds.", "Fünf interaktive 3D-Szenen, eine Zahlungsprüfung und ein durchsuchbares Archiv. Keine Anmeldung oder Geldüberweisung.")}</p><a class="outline" href="https://github.com/fuckpolitics/swiss-security-foundation" target="_blank" rel="noopener noreferrer">GitHub ↗</a></div></div>`;
   if (data[de][page]) {
     let [heading, ...rows] = data[de][page];
     title = heading;
@@ -955,189 +955,215 @@ function render() {
       focusItem();
   });
 }
-const finalStage = 3;
-let stageIndex = 2,
-  forwarded = 750,
-  activeNode = 1;
-const labels = () =>
-  tr(["Origin", "Relay", "Branch A", "Branch B"], ["Start", "Verteiler", "Zweig A", "Zweig B"]);
-let replayTimer = null,
-  pausedAt = null;
+let sourceIndex = 2;
+let selectedEntry = -1;
+let replayTimer = null;
+let resumeReview = false;
+const chf = value => "CHF " + value.toLocaleString(de ? "de-CH" : "en-US");
+const activityStatus = entry => entry.posted ? tr("Posted", "Gebucht") : tr("Pending", "Vorgemerkt");
+const caseState = () => reconcileCase(caseFile.activity[selectedEntry]);
+
+function sourceRecords() {
+  const { payment, supplier, notice, activity } = caseFile;
+  const docs = [
+    { ...payment, title: tr("Payment receipt", "Zahlungsbeleg"),
+      party: tr("Buyer", "Käufer"), kind: tr("Debited", "Belastet"),
+      note: tr("The debit confirms how much left the buyer’s account. It does not show how much reached the supplier.",
+        "Die Belastung belegt den Abgang beim Käufer. Sie zeigt noch keinen Eingang beim Lieferanten.") },
+    { ...supplier, title: tr("Supplier statement", "Lieferantenauszug"),
+      party: tr("Supplier", "Lieferant"), kind: tr("Credited", "Gutgeschrieben"),
+      note: tr(`The payment reference matches. The supplier received ${chf(payment.amount - supplier.amount)} less than the buyer paid.`,
+        `Die Zahlungsreferenz stimmt überein. Beim Lieferanten kamen ${chf(payment.amount - supplier.amount)} weniger an.`) },
+    { ...notice, title: tr("Refund notice", "Erstattungsbeleg"),
+      party: tr("Processor", "Zahlungsdienst"), kind: tr("Initiated", "Veranlasst"),
+      note: tr(`The processor initiated a refund. Look for ${notice.id} on the buyer’s account to check whether it arrived.`,
+        `Der Zahlungsdienst hat die Erstattung veranlasst. Prüfe im Konto des Käufers, ob ${notice.id} gebucht wurde.`) },
+  ];
+  if (caseState().returned) docs.push({
+    ...activity[selectedEntry], title: tr("Bank credit", "Gutschrift"),
+    party: tr("Buyer", "Käufer"), kind: tr("Posted", "Gebucht"),
+    note: tr(`The buyer’s bank posted the refund. The net debit now matches the supplier’s credit of ${chf(supplier.amount)}.`,
+      `Die Erstattung wurde gebucht. Die Nettobelastung entspricht der Gutschrift von ${chf(supplier.amount)} beim Lieferanten.`),
+  });
+  return docs;
+}
+
 function stopReplay(resume = false) {
-  pausedAt = resume ? stageIndex : null;
   clearInterval(replayTimer);
   replayTimer = null;
-  if ($("#replay"))
-    $("#replay").textContent = resume
-      ? tr("▶  Resume", "▶  Fortsetzen")
-      : tr("▶  Replay transfers", "▶  Ablauf zeigen");
+  resumeReview = resume;
+  if ($("#replay")) $("#replay").textContent = resume
+    ? tr("▷ Resume", "▷ Weiter") : tr("▷ Replay", "▷ Abspielen");
 }
 function replay() {
-  if (replayTimer !== null) {
-    stopReplay(true);
-    return;
-  }
-  if (pausedAt === null) momentAt(0);
-  else pausedAt = null;
-  $("#replay").textContent = tr("Ⅱ  Pause", "Ⅱ  Pause");
+  if (replayTimer !== null) return stopReplay(true);
+  if (!resumeReview) sourceIndex = 0;
+  resumeReview = false;
+  paintLab();
+  $("#replay").textContent = tr("Ⅱ Pause", "Ⅱ Pause");
   replayTimer = setInterval(() => {
-    if (!$("#case") || document.hidden) {
-      stopReplay();
-      return;
-    }
-    momentAt(stageIndex + 1);
-    if (stageIndex === finalStage) stopReplay();
-  }, 1900);
+    if (document.hidden || !$("#case")) return stopReplay();
+    sourceIndex++;
+    paintLab();
+    if (sourceIndex === sourceRecords().length - 1) stopReplay();
+  }, 4800);
 }
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && replayTimer !== null) stopReplay(true);
 });
-let answer = -1;
-function evidenceTest() {
-  const options = tr(
-    [
-      "Two people own the receiving addresses.",
-      "Both transfers together account for all 1,000 units.",
-      "The receiving addresses belong to the same person.",
-    ],
-    [
-      "Zwei Personen besitzen die Zieladressen.",
-      "Beide Transfers ergeben zusammen 1.000 Einheiten.",
-      "Beide Adressen gehören derselben Person.",
-    ],
-  );
-  return `<div class="evidence"><div><div class="label">${tr("Evidence check", "Belegprüfung")}</div><h3>${tr("Which claim can you prove at 09:38?", "Was ist um 09:38 Uhr beweisbar?")}</h3></div><div><div class="answers">${options.map((text, k) => `<button aria-pressed="false" onclick="answer=${k};stopReplay();momentAt(finalStage)"><span>${"ABC"[k]}</span>${text}</button>`).join("")}</div><p role="status" id="feedback"></p></div></div>`;
+function reviewSource(index) {
+  stopReplay();
+  sourceIndex = index;
+  paintLab();
 }
-function explain() {
-  if (!$("#feedback")) return;
-  document
-    .querySelectorAll(".answers button")
-    .forEach((el, k) => el.setAttribute("aria-pressed", String(answer === k)));
-  $("#feedback").textContent =
-    answer < 0
-      ? ""
-      : answer === 1
-        ? tr(
-            "Correct. " +
-              forwarded +
-              " + " +
-              (1000 - forwarded) +
-              " = 1,000 units. The records show amounts and addresses. Ownership is still unknown.",
-            "Richtig. " +
-              forwarded +
-              " + " +
-              (1000 - forwarded) +
-              " = 1.000 Einheiten. Die Eigentümer bleiben unbekannt.",
-          )
-        : tr(
-            "Two addresses are visible. One person could control both, or several people could share an address. Try another answer.",
-            "Zwei Adressen sind sichtbar. Eine Person kann beide kontrollieren oder mehrere Personen teilen sich eine Adresse. Versuch es noch einmal.",
-          );
+function reviewCredit(index) {
+  stopReplay();
+  selectedEntry = index;
+  sourceIndex = caseState().returned ? 3 : 2;
+  paintLab();
+  if (index >= 0) $("#caseResult").scrollIntoView({ block: "nearest" });
+}
+function resetCase() {
+  reviewCredit(-1);
+  $("#case .sourcePick[aria-pressed=true]").focus({ preventScroll: true });
+  $("#case").scrollIntoView();
+}
+
+function trailGraphic() {
+  // Ribbons are proportional to the supplier credit and the disputed remainder.
+  const share = caseFile.supplier.amount / caseFile.payment.amount;
+  const split = 70 + 160 * share;
+  return `<svg class="ribbons" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="paidBand"><stop stop-color="var(--gold)" stop-opacity=".12"/><stop offset="1" stop-color="var(--gold)" stop-opacity=".68"/></linearGradient>
+      <linearGradient id="gapBand"><stop stop-color="var(--gold)" stop-opacity=".12"/><stop offset="1" stop-color="var(--refund)" stop-opacity=".55"/></linearGradient>
+    </defs>
+    <path d="M0 70 C200 70 200 15 400 15 v${160*share} C200 ${15+160*share} 200 ${split} 0 ${split}Z" fill="url(#paidBand)"/>
+    <path d="M0 ${split} C200 ${split} 200 ${265-160*(1-share)} 400 ${265-160*(1-share)} V265 C200 265 200 230 0 230Z" fill="url(#gapBand)"/>
+    ${Array.from({length: 24}, (_, i) => {
+      const t = (i + 0.5) / 24;
+      const start = 70 + t * 160;
+      const end = t < share ? 15 + t * 160 : 265 - (1-t) * 160;
+      return `<path class="thread" d="M0 ${start} C200 ${start} 200 ${end} 400 ${end}" stroke="var(--${t < share ? 'gold' : 'refund'})"/>`;
+    }).join("")}
+    <path stroke="var(--gold)" stroke-width="8" d="M0 70V230 M400 15v${160*share}"/>
+    <path stroke="var(--refund)" stroke-width="8" d="M400 265v-${160*(1-share)}"/>
+  </svg>`;
 }
 
 function lab() {
-  const heads = tr(
-    ["Opening", "To Relay", "To A", "To B"],
-    ["Saldo", "Eingang", "An A", "An B"],
-  );
-  return `<section class="lab" id="case">
- <div class="caseLine"><div class="label">${tr("Case 01 · Simulated data", "Fall 01 · Simulation")}</div><button id="replay" onclick="replay()">${tr("▶  Replay transfers", "▶  Ablauf zeigen")}</button></div>
- <div class="labTitle"><h2>${tr("Where did the <em>funds go?</em>", "Wohin fließt <em>das Geld?</em>")}</h2><p>${tr("Each address shows its remaining balance. Choose a time, then select an address to see its transfers.", "Jede Adresse zeigt ihren aktuellen Saldo. Wähle einen Zeitpunkt und dann eine Adresse, um ihre Transfers zu sehen.")}</p></div>
- <div class="investigation">
-  <div class="map">
-  <div class="ticks">${heads.map((h, i) => `<button onclick="stopReplay();momentAt(${i})"><small>${["Start", "09:14 UTC", "09:21 UTC", "09:38 UTC"][i]}</small>${h}</button>`).join("")}</div>
-  <div class="flow">
-  <svg aria-hidden="true" viewBox="0 0 640 300" preserveAspectRatio="none">
-   <path d="M92 150H296"/><path d="M296 150 C426 150 384 62 548 62"/><path d="M296 150 C426 150 384 238 548 238"/>
-  </svg>
-  ${labels()
-    .map(
-      (h, i) =>
-        `<button class="node n${i}" onclick="stopReplay();activeNode=${i};paintLab()"><small>${h}</small><strong></strong></button>`,
-    )
-    .join("")}
-  </div>
-  <div id="stepNote"></div>
-  <div class="splitLabel"><label for="amount">${tr("Split at Relay", "Verteilung")}</label><output id="totals" for="amount"></output></div>
-  <input id="amount" type="range" min="50" max="950" step="50" value="${forwarded}" aria-describedby="stepNote" oninput="stopReplay();forwarded=+this.value;paintLab()">
-  </div>
-  <div class="inspector"><div aria-live="polite" id="analysis"></div><button class="outline" onclick="report()">${tr("Save case notes", "Bericht speichern")} ↓</button></div>
- </div>${evidenceTest()}</section>`;
+  const { payment, supplier, activity } = caseFile;
+  const { gap } = caseState();
+  const picks = tr(["Payment", "Supplier", "Refund", "Credit"],["Zahlung","Eingang","Erstattung","Buchung"]);
+  return `<section class="lab" id="case" aria-labelledby="caseTitle">
+    <div class="label">${tr("Case study · Simulated records", "Fallstudie · Simulierte Belege")}</div>
+    <div class="labTitle"><h2 id="caseTitle" tabindex="-1">${tr("Where did the <em>funds go?</em>", "Wohin ging <em>das Geld?</em>")}</h2>
+      <p>${tr(`A buyer paid ${chf(payment.amount)}. The supplier received ${chf(supplier.amount)}. Did the buyer get the difference back? Check the records below.`,
+        `Der Käufer zahlte ${chf(payment.amount)}. Beim Lieferanten kamen ${chf(supplier.amount)} an. Wurde die Differenz erstattet? Prüfe die Belege.`)}</p></div>
+    <div class="caseDesk">
+      <div class="caseTrack">
+        <div class="deskLine"><small>${tr("Payment trail", "Zahlungsweg")} · CHF</small><button id="replay" onclick="replay()">${tr("▷ Replay", "▷ Abspielen")}</button></div>
+        <div class="transferMap">
+          ${trailGraphic()}
+          <button onclick="reviewSource(0)" class="routeStart"><span>${tr("Buyer paid", "Gezahlt")}</span><b>${chf(payment.amount).slice(4)}</b><small>100%</small></button>
+          <button onclick="reviewSource(1)" class="routePaid"><span>${tr("Supplier", "Lieferant")}</span><b>${chf(supplier.amount).slice(4)}</b><small>${100 * supplier.amount / payment.amount}%</small></button>
+          <button onclick="reviewSource(caseState().returned ? 3 : 2)" class="routeGap"><span></span><b>${chf(gap).slice(4)}</b><small>${100 * gap / payment.amount}%</small></button>
+        </div>
+        <div class="sourceList" role="group" aria-label="${tr('Source records','Belege')}">
+          ${picks.map((name,i)=>`<button class="sourcePick" onclick="reviewSource(${i})"><small>0${i+1}</small>${name}</button>`).join("")}
+        </div>
+      </div>
+      <div class="casePaper" aria-live="polite" aria-atomic="true"></div>
+    </div>
+    <div class="caseReview">
+      <div><small>${tr("Buyer’s account · 14 May · UTC", "Käuferkonto · 14. Mai · UTC")}</small>
+        <h3>${tr(`Which entry confirms the ${chf(gap)} refund?`, `Welche Zeile belegt die Erstattung von ${chf(gap)}?`)}</h3>
+        <p>${tr("Select one entry. Compare its reference, amount and booking status with the refund notice.", "Wähle einen Eintrag. Vergleiche Referenz, Betrag und Buchungsstatus mit dem Erstattungsbeleg.")}</p>
+      </div>
+      <div class="bankRows">${activity.map((row,i) => `<button onclick="reviewCredit(${i})"><time>${row.time}</time><b>${row.id}</b><span>${activityStatus(row)}</span><strong>+ ${chf(row.amount)}</strong><i aria-hidden="true"></i></button>`).join("")}</div>
+    </div>
+    <div id="caseResult" role="status" aria-atomic="true"></div>
+    <div class="caseActions">
+      <button onclick="report()" class="outline">${tr("Save case notes", "Bericht speichern")} ↓</button>
+      <button onclick="resetCase()" id="resetCase">↺ ${tr("Start over","Neu starten")}</button>
+    </div>
+  </section>`;
 }
-function ledger() {
-  return buildLedger(forwarded, stageIndex);
-}
-function records(i) {
-  const { instructions } = ledger();
-  return instructions
-    .filter(([a, b]) => a === i || b === i)
-    .map(([a, b, v, t]) => t + "  " + labels()[a] + " → " + labels()[b] + "  ·  " + v);
-}
-function momentAt(i) {
-  if (i < finalStage) answer = -1;
-  stageIndex = i;
-  activeNode = i;
-  paintLab();
+function caseFinding() {
+  const { result, net, gap } = caseState();
+  const entry = caseFile.activity[selectedEntry];
+  const {id} = caseFile.notice;
+  if (result === "reference") return [
+    tr("Same amount, different reference", "Gleicher Betrag, andere Referenz"),
+    tr(`This credit belongs to ${entry.id}. The refund notice lists ${id}. A matching amount alone cannot link the two records.`,
+       `Die Gutschrift gehört zu ${entry.id}. Auf dem Erstattungsbeleg steht ${id}. Der Betrag allein reicht als Nachweis nicht aus.`)
+  ];
+  if (result === "pending") return [
+    tr("Right reference, still pending", "Richtige Referenz, noch vorgemerkt"),
+    tr(`At ${entry.time}, the bank had recorded ${id} as pending. Look for its posted status. Two updates to one refund do not mean two credits.`,
+       `Um ${entry.time} war ${id} nur vorgemerkt. Suche die endgültige Buchung. Zwei Statusmeldungen sind keine zwei Gutschriften.`)
+  ];
+  if (result === "matched") return [
+    tr(`Refund confirmed · ${chf(gap)}`, `Erstattung bestätigt · ${chf(gap)}`),
+    tr(`At ${entry.time} UTC the bank posted ${id}. The buyer’s net payment was ${chf(net)}, exactly what the supplier received. Count the pending and posted entries only once.`,
+      `Um ${entry.time} UTC wurde ${id} gebucht. Der Käufer zahlte netto ${chf(net)}, genau den Eingang beim Lieferanten. Vormerkung und Buchung zählen zusammen nur einmal.`)
+  ];
+  return [tr("Refund unconfirmed", "Erstattung unbestätigt"),
+    tr(`The notice alone cannot prove that the buyer received ${chf(gap)}.`, `Der Beleg allein beweist keinen Eingang von ${chf(gap)} beim Käufer.`)];
 }
 function paintLab() {
-  $("#amount").setAttribute(
-    "aria-valuetext",
-    forwarded / 10 + "% " + labels()[2] + ", " + (1000 - forwarded) / 10 + "% " + labels()[3],
-  );
-  explain();
-  document
-    .querySelectorAll(".flow path")
-    .forEach(
-      (el, k) =>
-        (el.style.strokeWidth =
-          stageIndex <= k ? 1 : k === 0 ? 5 : 1 + (k === 1 ? forwarded : 1000 - forwarded) / 175),
-    );
-
-  const { balances } = ledger();
-  document
-    .querySelectorAll(".ticks button")
-    .forEach((el, k) => el.setAttribute("aria-pressed", k === stageIndex));
-  document.querySelectorAll(".flow path").forEach((el, k) => el.classList.toggle("live", k < stageIndex));
-  document.querySelectorAll(".node").forEach((el, k) => {
-    el.setAttribute("aria-pressed", k === activeNode);
-    el.querySelector("strong").textContent = balances[k].toLocaleString(de ? "de-DE" : "en-US");
+  const { returned } = caseState();
+  const docs = sourceRecords();
+  const doc = docs[sourceIndex];
+  const root = $("#case");
+  root.classList.toggle("settled", Boolean(returned));
+  $(".routeGap span").textContent = returned ? tr("Refunded","Erstattet") : tr("Unverified","Ungeklärt");
+  root.querySelectorAll(".sourcePick").forEach((el,i) => {
+    el.hidden = i >= docs.length;
+    el.setAttribute("aria-pressed", i === sourceIndex);
+    el.setAttribute("aria-controls", "sourceReceipt");
   });
-  $("#totals").textContent = `A ${forwarded / 10}% · B ${100 - forwarded / 10}%`;
-  const rest = 1000 - forwarded;
-  $("#stepNote").textContent = tr(
-    [
-      `Origin holds all 1,000 units. Planned split: ${forwarded} to A and ${rest} to B.`,
-      `Relay holds all 1,000 units. Next, ${forwarded} will go to A at 09:21.`,
-      `Relay sent ${forwarded} to A and still holds ${rest} for B.`,
-      `Relay sent the last ${rest} to B. All 1,000 units are now in A and B.`,
-    ],
-    [
-      `Alle 1.000 Einheiten liegen am Start. Geplant sind ${forwarded} für A und ${rest} für B.`,
-      `Der Verteiler hält alle 1.000 Einheiten. Um 09:21 gehen ${forwarded} an A.`,
-      `Der Verteiler hat ${forwarded} an A gesendet und hält noch ${rest} für B.`,
-      `Die letzten ${rest} gingen an B. Alle 1.000 Einheiten liegen jetzt bei A und B.`,
-    ],
-  )[stageIndex];
-  $("#analysis").innerHTML =
-    `<small>${tr("Address", "Adresse")} 0${activeNode + 1}</small><h3>${labels()[activeNode]}</h3><div class="balance">${balances[activeNode].toLocaleString(de ? "de-DE" : "en-US")} <small>${tr("units", "Einheiten")}</small></div>
- <div class="events">${records(activeNode).join("<br>") || tr("No transfers yet", "Noch keine Transfers")}</div><p>${stageIndex === finalStage ? tr("The ledger accounts for all 1,000 units. The records alone cannot identify who controls the two receiving addresses.", "Alle 1.000 Einheiten sind erfasst. Wer die Adressen kontrolliert, bleibt offen.") : tr("The balance is a snapshot. Later transfers may change where the funds appear.", "Der Saldo ist eine Momentaufnahme. Weitere Überweisungen können ihn verändern.")}</p>`;
+  root.querySelectorAll(".transferMap button").forEach((el,i) =>
+    el.setAttribute("aria-pressed", i === Math.min(2,sourceIndex)));
+  $(".casePaper").innerHTML = `<div id="sourceReceipt">
+    <div class="deskLine"><small>${tr("Record","Beleg")} 0${sourceIndex+1}</small><small>${tr("14 May","14. Mai")} · ${doc.time} UTC</small></div>
+    <h3>${doc.title}</h3><div class="docAmount">${chf(doc.amount)}</div>
+    <dl><dt>${tr("Source","Quelle")}</dt><dd>${doc.party}</dd>
+      <dt>Status</dt><dd>${doc.kind}</dd>
+      <dt>${tr("Payment","Zahlung")}</dt><dd>${caseFile.payment.id}</dd>
+      ${sourceIndex >= 2 ? `<dt>${tr("Refund","Erstattung")}</dt><dd><mark>${doc.id}</mark></dd>` : ""}</dl>
+    <p>${doc.note}</p></div>`;
+  root.querySelectorAll(".bankRows button").forEach((el,i) => {
+    el.setAttribute("aria-pressed", selectedEntry === i);
+    el.querySelector("i").textContent = selectedEntry === i ? (returned ? "✓" : "×") : "";
+  });
+  const [title, detail] = caseFinding();
+  $("#caseResult").innerHTML = selectedEntry < 0 ? "" : `<strong>${title}</strong><p>${detail}</p>`;
+  $("#resetCase").hidden = selectedEntry < 0 && sourceIndex === 2;
 }
 function report() {
-  const { instructions, balances } = ledger();
-  const txt = [
-    tr("Simulated transfers / UTC", "Simulierte Transfers / UTC"),
-    tr("Opening balance: Origin 1000", "Anfangssaldo: Start 1000"),
+  const { gap, unresolved, returned } = caseState();
+  const notes = [
+    tr("Payment review · Simulated records · 14 May · UTC", "Zahlungsprüfung · Simulierte Belege · 14. Mai · UTC"),
     "",
-    ...instructions.map(([a, b, v, t]) => t + "   " + labels()[a] + " → " + labels()[b] + "   " + v),
+    ...sourceRecords().map(d => [d.time, d.title, d.kind, chf(d.amount), d.id, d.parent].filter(Boolean).join("  ")),
     "",
-    tr("Balances", "Salden"),
-    ...labels().map((s, k) => s + "   " + balances[k]),
+    tr("Buyer’s account · Status history", "Käuferkonto · Statusverlauf"),
+    ...caseFile.activity.map((d,i) => [i === selectedEntry ? "→" : " ", d.time, d.id, chf(d.amount), activityStatus(d)].join("  ")),
     "",
-    tr("Total: 1000. No fees. Ownership unknown.", "Summe: 1000. Keine Gebühren. Inhaber unbekannt."),
-  ].join("\n");
-  let a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain;charset=utf-8" }));
-  a.download = "demo-ledger.txt";
+    tr("Difference","Differenz") + "  " + chf(gap),
+    tr("Verified refund","Belegte Erstattung") + "  " + chf(returned),
+    tr("Still to verify","Noch zu prüfen") + "  " + chf(unresolved),
+    ...caseFinding(),
+    "",
+    tr("Review checklist", "Checkliste"),
+    tr("1. Match the payment reference on the debit and the supplier credit.", "1. Zahlungsreferenz bei Belastung und Eingang abgleichen."),
+    tr("2. Link the refund notice to the original payment and compare the amount.", "2. Erstattungsbeleg der Zahlung zuordnen und Betrag vergleichen."),
+    tr("3. Verify that the bank posted the matching refund. Count each refund once.", "3. Buchung der Erstattung prüfen. Jede Erstattung nur einmal zählen."),
+  ];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([notes.join("\n")], { type: "text/plain;charset=utf-8" }));
+  a.download = "case-PAY-8041.txt";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -1150,7 +1176,7 @@ function findContent() {
   const index = [
     [tr("Research briefing", "Forschungsdossier"), "Journal · PDF", "journal/brief"],
     ...ids.map((x, i) => [names()[i], tr("Page", "Seite"), x]),
-    [tr("Transfer simulator", "Transfersimulation"), "Demo", "home/lab"],
+    [tr("Where did the funds go? · Refund review", "Wohin ging das Geld? · Erstattung"), "Demo", "home/lab"],
     ...people.map((p, i) => [p[0], p[de + 1], "team/" + i]),
     ...journal.map(([m, t], i) => [t, "Journal · " + m.split(" · ").pop(), "journal/" + i]),
     ...Object.entries(data[de]).flatMap(([key, rows]) =>
@@ -1226,7 +1252,7 @@ document.addEventListener("keydown", (e) => {
 function showCase() {
   if (!$("#case")) return;
   $("#case").scrollIntoView();
-  $('#case .ticks button[aria-pressed="true"]')?.focus({ preventScroll: true });
+  $("#caseTitle")?.focus({ preventScroll: true });
 }
 function prepPage() {
   if (page === "home") paintLab();

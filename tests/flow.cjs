@@ -11,77 +11,47 @@ async function check(browser) {
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
   await page.goto(target, { waitUntil: "domcontentloaded", timeout: 25000 });
-  await page.waitForSelector("#stepNote");
-  await page.evaluate(() => document.fonts.ready);
+  await page.waitForSelector("#sourceReceipt");
   for (const lang of ["en", "de"]) {
     if (lang === "de") await page.click("#lang");
-    for (const width of [320, 390, 768, 1440]) {
-      await page.setViewportSize({ width, height: 840 });
+    for (const width of [320,390,768,950,1366]) {
+      await page.setViewportSize({width,height:820});
       await page.evaluate(() => {
-        const get = selector => document.querySelector("#case " + selector);
-        const buttons = [...document.querySelectorAll("#case .ticks button")];
-        const nodes = [...document.querySelectorAll("#case .node")];
-        const input = get("#amount");
-        const number = el => Number(el.textContent.replace(/\D/g, ""));
-        if (buttons.length !== 4 || nodes.length !== 4) throw Error("Missing step or address");
-        buttons.forEach((button, stage) => {
-          button.click();
-          nodes.forEach((node, id) => {
-            node.click();
-            for (let a = 50; a <= 950; a += 50) {
-              input.value = String(a);
-              input.dispatchEvent(new Event("input", { bubbles: true }));
-              const wanted = [
-                [1000, 0, 0, 0],
-                [0, 1000, 0, 0],
-                [0, 1000 - a, a, 0],
-                [0, 0, a, 1000 - a],
-              ][stage];
-              const actual = nodes.map(n => number(n.querySelector("strong")));
-              if (get(".ticks [aria-pressed=true]") !== button ||
-                  get(".node[aria-pressed=true]") !== node ||
-                  actual.some((value, i) => value !== wanted[i]) ||
-                  number(get(".balance")) !== wanted[id] ||
-                  document.querySelectorAll("#case path.live").length !== stage ||
-                  get("#totals").textContent !== `A ${a / 10}% · B ${(1000 - a) / 10}%`) {
-                throw Error(JSON.stringify({ stage, id, a, actual, wanted }));
-              }
-            }
-          });
-        });
-        const map = get(".map");
-        if (map.scrollWidth > map.clientWidth || buttons.some(b => b.scrollWidth > b.clientWidth + 1))
-          throw Error("Flow diagram overflows at " + innerWidth);
+        const get = selector => document.querySelector(selector);
+        const click = selector => get(selector).click();
+        const check = () => {
+          for (const el of document.querySelectorAll("#case, .caseDesk, .casePaper, .bankRows button, .sourcePick"))
+            if (el.scrollWidth > el.clientWidth + 2) throw Error(innerWidth + el.outerHTML.slice(0,100));
+        };
+        for (const [i,time] of ["09:14","09:38","10:05"].entries()) {
+          click(".sourcePick:nth-child("+(i+1)+")");
+          if (!get("#sourceReceipt").textContent.includes(time)) throw Error(time);
+          check();
+        }
+        for (const [i,text] of ["RF-290","10:42","11:06"].entries()) {
+          click(".bankRows button:nth-child("+(i+1)+")");
+          if (!get("#caseResult").textContent.includes(text) ||
+              get("#case").classList.contains("settled") !== (i===2)) throw Error(text);
+          check();
+        }
+        click("#resetCase");
+        if (get("#caseResult").textContent || !get(".sourcePick:last-child").hidden) throw Error("reset");
       });
-      await page.locator("#amount").evaluate(el => el.scrollIntoView({ block: "end" }));
-      await page.locator(".return").waitFor({ state: "hidden" });
-      console.log(lang, width, "304 combinations passed");
+      console.log(lang,width,"passed");
     }
-    await page.locator(".ticks button").nth(2).click();
-    await page.locator(".n1").click();
-    await page.locator("#amount").press("Home");
-    assert.equal(await page.innerText(".n1 strong"), "950");
-    await page.locator("#amount").press("End");
-    assert.equal(await page.innerText(".n1 strong"), "50");
+    await page.click("#replay");
+    await page.click("#replay");
+    assert.match(await page.innerText("#sourceReceipt"), /09:14/);
+    await page.locator(".bankRows button").last().press("Enter");
     const downloaded = page.waitForEvent("download");
-    await page.click(".inspector button");
+    await page.click(".caseActions .outline");
     const report = require("node:fs").readFileSync(await (await downloaded).path(), "utf8");
-    assert.match(report, /09:21/);
-    assert.doesNotMatch(report, /09:38/);
-    assert.match(report, /(?:Relay|Verteiler) +50\n/);
-    await page.locator(".answers button").nth(1).click();
-    assert.match(await page.innerText("#feedback"), /950 \+ 50/);
-    await page.locator("#amount").press("Home");
-    assert.match(await page.innerText("#feedback"), /50 \+ 950/);
+    assert.match(report,/→  11:06  RF-209/);
+    assert.match(report,/CHF 0/);
+    await page.click("#resetCase");
+    await page.click("#theme");
   }
-  await page.click("#replay");
-  await page.click("#replay");
-  assert.equal(await page.innerText(".n0 strong"), "1.000");
-  await page.click("#replay");
-  await page.waitForSelector(".ticks button:last-child[aria-pressed=true]");
-  assert.equal(await page.innerText(".n3 strong"), "950");
   assert.deepEqual(errors, []);
-  console.log("Keyboard, report, evidence, replay passed");
 }
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });

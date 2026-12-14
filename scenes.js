@@ -37,7 +37,7 @@ function detailScene(which, t) {
     shine = light ? "#ab4805" : "#ffce87",
     peak = light ? "#6c2f0f" : "#fff6d8";
   const turn = cam + offset,
-    u = R;
+    u = which === 1 && innerWidth > 850 ? Math.min(R, W * 0.194) : R;
   const tau = 2 * PI;
   const mix = (a, b, f) => a.map((v, i) => v + (b[i] - v) * f);
   const camera = (az, el) => {
@@ -486,15 +486,20 @@ cv.onpointermove = (e) => {
 cv.onpointerleave = () => {
   yaw = tilt = 0;
 };
+function updatePlayLabel() {
+  $("#play").textContent = paused ? "▶" : "Ⅱ";
+  $("#play").setAttribute("aria-label", paused
+    ? tr("Play animation", "Animation starten") : tr("Pause animation", "Animation anhalten"));
+}
 $("#play").onclick = () => {
   paused = !paused;
-  $("#play").textContent = paused ? "▶" : "Ⅱ";
+  updatePlayLabel();
   start();
 };
 if (paused) $("#play").textContent = "▶";
 reduce.addEventListener("change", () => {
   if (reduce.matches) {
     paused = true;
-    $("#play").textContent = "▶";
+    updatePlayLabel();
   }
 });

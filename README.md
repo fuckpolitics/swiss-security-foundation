@@ -17,6 +17,8 @@ Serve this directory with any static HTTP server. For example, run `python3 -m h
 
 With Playwright and Chrome installed, run `node tests/flow.cjs` to verify the three investigation views and keyboard navigation in both languages. Pass a URL to check a deployed build.
 
+Run `node tests/site.cjs` for desktop and touch navigation, profile, journal, search and dialog checks. Both browser tests accept an optional site URL.
+
 ## Architecture
 
 - `scenes.js` projects procedural 3D geometry onto Canvas 2D and handles pointer input, visibility and reduced motion.

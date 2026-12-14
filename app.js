@@ -198,14 +198,14 @@ function setScene(i) {
       "Compare timestamps, sources and amounts. See which records support the same conclusion.",
       "A transfer splits into two paths. Follow both branches and see how the balances change.",
       "A missing record can change an assessment. Find out which questions still need evidence.",
-      "Connect each conclusion to a source, record the remaining uncertainty and export your notes.",
+      "Connect each conclusion to a source and make clear what the evidence leaves open.",
     ],
     [
       "Digitale Untersuchungen vom ersten Transaktionsbeleg bis zum Abschlussbericht.",
       "Zeiten, Quellen und Beträge vergleichen. Welche Belege stützen dieselbe Schlussfolgerung?",
       "Ein Transfer teilt sich auf. Beide Wege verfolgen und die Salden vergleichen.",
       "Fehlende Belege können die Bewertung verändern. Welche Fragen bleiben offen?",
-      "Ergebnisse mit Quellen verknüpfen, Unsicherheiten festhalten und Notizen exportieren.",
+      "Ergebnisse mit Quellen verknüpfen und offene Fragen kenntlich machen.",
     ],
   );
   const cta = tr(
@@ -215,7 +215,7 @@ function setScene(i) {
   $(".copy").innerHTML =
     `<div class="label">Zürich, ${tr("Switzerland", "Schweiz")} &nbsp; / &nbsp; ${num(i)} / 05</div>
  <h1>${titles[i][0]}<br><em>${titles[i][1]}</em></h1><p>${story[i]}</p>
- <div class="cta"><a class="primary" href="#services-membership${i ? "/" + (i - 1) : ""}">${cta} ↗</a><a href="#home/lab" onclick="event.preventDefault();showCase()">${tr("Explore a case", "Fall ansehen")} ↓</a></div>`;
+ <div class="cta"><a class="primary" href="#services-membership${i ? "/" + (i - 1) : ""}">${cta} ↗</a><a href="#home/lab">${tr("Explore a case", "Fall ansehen")} ↓</a></div>`;
   $("#caption").textContent = sceneNames()[i];
   document.querySelectorAll(".tabs button").forEach((el, k) => {
     el.classList.toggle("on", i === k);
@@ -435,7 +435,7 @@ function focusItem() {
   }
   let k = location.hash.split("/")[1];
   if (!/^\d+$/.test(k)) return;
-  if (page === "journal") $("#list details[open]")?.scrollIntoView();
+  if (page === "journal") $('#list details[data-i="' + k + '"]')?.scrollIntoView();
   else goRow(+k);
 }
 
@@ -873,7 +873,7 @@ const summaries = () =>
 function render() {
 
   let [id, n] = location.hash.slice(1).split("/");
-  if (id === "journal" && n !== undefined && page !== "journal") {
+  if (id === "journal" && n !== undefined && (page !== "journal" || /^\d+$/.test(n) && !currentRows.includes(+n))) {
     monthKey = "";
     onlySaved = false;
     filters = { keyword: "", source: "", topic: "" };
@@ -881,6 +881,7 @@ function render() {
   page = ids.includes(id) ? id : "home";
   let j = ids.indexOf(page),
     isHome = j === 0;
+  caseObserver?.disconnect();
   $("nav").classList.remove("show");
   $("nav").innerHTML =
     [1, 2, 3, 4, 5, 6].map(link).join("") +
@@ -1044,6 +1045,13 @@ function showCase() {
 }
 function prepPage() {
   if (page === "home") paintLab();
+  updatePlayLabel();
+  $("#theme").setAttribute("aria-label", tr("Light theme", "Helles Design"));
+  $("#lang").setAttribute("aria-label", tr("Deutsch", "English"));
+  $("#menu").setAttribute("aria-label", tr("Menu", "Menü"));
+  $(".skip").setAttribute("aria-label", tr("Explore below", "Weiterlesen"));
+  $(".return").setAttribute("aria-label", tr("Back to top", "Nach oben"));
+  $("#query").setAttribute("aria-label", tr("Search", "Suche"));
   if (page === "journal")
     $("#book").title = tr("Show bookmarked entries", "Gespeicherte Einträge anzeigen");
   $("nav a.on")?.setAttribute("aria-current", "page");
@@ -1084,9 +1092,21 @@ $("#lang").onclick = () => {
   $("#lang").textContent = de ? "EN" : "DE";
   render();
 };
-$("#theme").onclick = () =>
+$("#theme").onclick = () => {
   $("#theme").setAttribute("aria-pressed", document.body.classList.toggle("light"));
-$("#menu").onclick = () => $("#menu").setAttribute("aria-expanded", $("nav").classList.toggle("show"));
+  if (page === "home") draw();
+};
+$("#menu").onclick = (event) => {
+  const open = $("nav").classList.toggle("show");
+  $("#menu").setAttribute("aria-expanded", open);
+  if (open && !event.detail) $("nav a").focus();
+};
+document.addEventListener("focusin", (event) => {
+  if (!event.target.closest("nav, #menu") && $("nav.show")) {
+    $("nav").classList.remove("show");
+    $("#menu").setAttribute("aria-expanded", "false");
+  }
+});
 $("nav").onclick = () => $("nav").classList.remove("show");
 $("#portal").onclick = () => {
   $("#blocked p").textContent = tr(
@@ -1120,12 +1140,20 @@ addEventListener(
 );
 addEventListener("hashchange", () => {
   document.querySelectorAll("dialog[open]").forEach((x) => x.close());
-  scene = 0;
+  if (location.hash !== "#home/lab") scene = 0;
   render();
   scrollTo(0, 0);
   $("article>h2")?.focus({ preventScroll: true });
 });
 document.addEventListener("click", (e) => {
+  const same = e.target.closest('a[href^="#"]');
+  if (same && same.hash === location.hash && !e.defaultPrevented &&
+      !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+    e.preventDefault();
+    if (location.hash === "#home/lab") showCase();
+    else if (!location.hash.includes("/")) scrollTo(0, 0);
+    else focusItem();
+  }
   if (!e.target.closest("#menu")) {
     $("nav").classList.remove("show");
     $("#menu").setAttribute("aria-expanded", "false");
